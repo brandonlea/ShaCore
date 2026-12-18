@@ -48,6 +48,11 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | `/shacore menu delete <name>` | | `shacore.admin.menu.delete` | Deletes a menu and its file |
 | `/shacore menu list` | | `shacore.admin.menu` | Lists every menu |
 | `/shacore player <name>` | `/sc p` | `shacore.admin.player` | Shows a player's saved data, even if they're offline |
+| `/shacore item` | `/sc i` | `shacore.admin.item` | Opens the item editor for the item in your hand |
+| `/shacore item name <name>` | | `shacore.admin.item` | Renames the held item, or `none` to reset it |
+| `/shacore item lore <add\|set\|remove\|clear>` | | `shacore.admin.item` | Edits the held item's lore |
+| `/shacore item enchant <enchantment> <level>` | | `shacore.admin.item` | Sets an enchantment, `0` removes it |
+| `/shacore item glow`, `/shacore item unbreakable` | | `shacore.admin.item` | Toggles the glow or unbreakable |
 | `/shacore debug` | | `shacore.admin.debug` | Shows modules, commands, menus, loaded player data, hooks, memory and versions |
 
 | Permission | Description |
@@ -573,6 +578,33 @@ new ConfirmMenu(plugin, "&8Delete warp?", player)
 
 Closing the menu counts as cancelling. `confirmItem(...)` and `cancelItem(...)` change the two buttons.
 
+## Item editor
+
+Hold an item and run `/sc item` to edit it in a menu. Changes apply to the item in your hand straight away, so you can see them in the preview at the top.
+
+| Button | Left-click | Right-click |
+|---|---|---|
+| Name | Rename it in chat | Reset the name |
+| Lore | Add a line in chat | Remove the last line. Shift-right-click clears it |
+| Enchantments | Opens the enchantment list | |
+| Amount | +1. Shift-left-click for a full stack | -1. Shift-right-click for 1 |
+| Glow, Unbreakable, Hide details | Toggles it on or off | |
+| Give a copy | Puts a copy in your inventory | |
+
+In the enchantment list, left-click adds a level and right-click removes one. Shift-left-click sets the normal maximum, and shift-right-click removes the enchantment. Levels go up to 255, and any enchantment can go on any item. Greyed-out ones are enchantments the item couldn't normally have.
+
+The same edits work as commands, which is quicker when you know what you want:
+
+```
+/sc item name &bLegendary Sword
+/sc item lore add &7Forged in the nether
+/sc item lore set 1 &7Forged in the end
+/sc item enchant sharpness 10
+/sc item glow
+```
+
+This pairs well with the menu editor: make an item here, then drag it into `/sc menu edit`.
+
 ## Player data
 
 Each player has a file at `plugins/ShaCore/players/<uuid>.yml`. It's created the first time they join, loaded when they log in, and saved when they leave. Everyone online is also saved every 5 minutes and when the server stops. The file uses the player's UUID, so it keeps working if they change their name.
@@ -686,6 +718,7 @@ dev.sha256.shaCore
 ├── config       base config classes
 ├── core         the core plugin's own classes and commands
 ├── economy      Vault economy hook
+├── item         the item editor and its edit methods
 ├── menu         menu system, menu types and the menu registry
 │   ├── anvil    anvil text input and anvil sessions
 │   ├── config   menus loaded from YAML files

@@ -64,6 +64,13 @@ public class Messages extends Config {
         config.addDefault("player-no-data", "&cNo saved data for &e{player}&c.");
         config.addDefault("player-info-header", "&7Player &e{player} &7({status}&7)");
         config.addDefault("player-info-line", " &8- &7{key}: &f{value}");
+        config.addDefault("item-no-item", "&cHold an item in your main hand first.");
+        config.addDefault("item-updated", "&aItem updated.");
+        config.addDefault("item-no-lore-line", "&cThat item has no lore line &e{line}&c.");
+        config.addDefault("item-name-prompt", "&7Type the new name. Use &e& &7colour codes, or type &ecancel &7to go back.");
+        config.addDefault("item-lore-prompt", "&7Type the lore line to add. Use &e& &7colour codes, or type &ecancel &7to go back.");
+        config.addDefault("item-editor-title", "&8Item editor");
+        config.addDefault("item-enchant-title", "&8Enchantments");
         config.addDefault("debug-header", "&7ShaCore &e{version} &7debug");
         config.addDefault("player-online", "&aonline");
         config.addDefault("player-offline", "&coffline");
