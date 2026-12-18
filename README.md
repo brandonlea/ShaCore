@@ -128,9 +128,20 @@ Both must use the `provided` scope. The server already has these classes, and bu
 name: Warps
 main: dev.example.warps.WarpsModule
 version: 1.0.0
+core-version: 1.0.0
+description: Warps with a menu
+author: YourName
 ```
 
-`main` is the full package and class name of your module class.
+| Key | Required | Meaning |
+|---|---|---|
+| `name` | Yes | The module's name. Also used for its data folder and command prefix |
+| `main` | Yes | The full package and class name of your module class |
+| `version` | No | Your module's version, shown in `/sc modules` |
+| `core-version` | No | The oldest ShaCore version your module works with. Older ShaCore versions refuse to load it, with a message telling the server owner to update |
+| `description`, `author` | No | Shown to server owners |
+
+Set `core-version` to the ShaCore version you built against. That way, server owners get a clear message instead of a crash when their ShaCore is too old.
 
 ### 3. Write the module class
 

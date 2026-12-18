@@ -2,6 +2,7 @@ package dev.sha256.shaCore.module;
 
 import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.player.PlayerDataManager;
+import dev.sha256.shaCore.util.Versions;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -42,6 +43,8 @@ public class ModuleManager {
         for (File jar : jars) {
             try {
                 load(jar, folder);
+            } catch (ModuleLoadException e) {
+                plugin.getLogger().severe("Could not load module " + jar.getName() + ": " + e.getMessage());
             } catch (Exception e) {
                 plugin.getLogger().log(Level.SEVERE, "Could not load module " + jar.getName(), e);
             }
@@ -54,9 +57,15 @@ public class ModuleManager {
             description = ModuleDescription.read(jar);
         }
 
+        String coreVersion = plugin.getDescription().getVersion();
+        if (description.coreVersion() != null && !Versions.isAtLeast(coreVersion, description.coreVersion())) {
+            throw new ModuleLoadException(description.name() + " needs ShaCore " + description.coreVersion()
+                    + " or newer, but this server has " + coreVersion + ". Update ShaCore to use it.");
+        }
+
         String key = description.name().toLowerCase();
         if (modules.containsKey(key)) {
-            throw new IllegalStateException("A module called '" + description.name() + "' is already loaded");
+            throw new ModuleLoadException("A module called '" + description.name() + "' is already loaded");
         }
 
         URLClassLoader loader = new URLClassLoader(

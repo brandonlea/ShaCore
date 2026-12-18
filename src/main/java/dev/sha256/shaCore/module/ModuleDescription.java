@@ -9,7 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-public record ModuleDescription(String name, String main, String version) {
+public record ModuleDescription(String name, String main, String version, String coreVersion,
+                                String description, String author) {
 
     public static ModuleDescription read(JarFile jar) throws IOException {
         JarEntry entry = jar.getJarEntry("module.yml");
@@ -23,7 +24,8 @@ public record ModuleDescription(String name, String main, String version) {
             if (name == null || main == null) {
                 throw new IOException("module.yml needs 'name' and 'main'");
             }
-            return new ModuleDescription(name, main, yml.getString("version", "1.0.0"));
+            return new ModuleDescription(name, main, yml.getString("version", "1.0.0"),
+                    yml.getString("core-version"), yml.getString("description", ""), yml.getString("author", ""));
         }
     }
 }
