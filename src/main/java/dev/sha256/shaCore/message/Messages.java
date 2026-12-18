@@ -57,6 +57,7 @@ public class Messages extends Config {
         config.addDefault("anvil-editor-help", "&7Put items in the left and right slots, and click the result slot with an item to set the button. Type in the box to set the starting text. &eShift-right-click &7a slot to set the submit actions. Close to save.");
         config.addDefault("menu-action-set", "&aSlot &e{slot} &anow runs &e{action}&a.");
         config.addDefault("anvil-action-prompt", "&7Type the actions to run when the player submits, separated by &e; &7and using &e{input} &7for their text (now: &e{action}&7). Type &enone &7to remove them or &ecancel &7to stop.");
+        config.addDefault("date-format", "dd/MM/yyyy");
         config.addDefault("anvil-action-set", "&a{menu} now runs &e{action} &aon submit.");
     }
 

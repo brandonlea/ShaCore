@@ -11,6 +11,7 @@ import dev.sha256.shaCore.message.Messages;
 import dev.sha256.shaCore.module.ModuleManager;
 import dev.sha256.shaCore.player.PlayerDataListener;
 import dev.sha256.shaCore.player.PlayerDataManager;
+import dev.sha256.shaCore.player.PlayerPlaceholders;
 import dev.sha256.shaCore.util.ChatPrompt;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -43,6 +44,7 @@ public final class ShaCore extends JavaPlugin {
 
         playerData = new PlayerDataManager(this);
         playerData.start();
+        PlayerPlaceholders.register(playerData, messages);
         getServer().getPluginManager().registerEvents(new PlayerDataListener(playerData, getLogger()), this);
 
         modules = new ModuleManager(this, commandManager, playerData);
