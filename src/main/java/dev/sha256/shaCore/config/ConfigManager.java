@@ -13,6 +13,10 @@ public class ConfigManager {
         return config;
     }
 
+    public void unregister(IConfig config) {
+        configs.remove(config);
+    }
+
     public void reloadAll() {
         configs.forEach(IConfig::reload);
     }

@@ -2,10 +2,11 @@ package dev.sha256.shaCore.menu.config;
 
 import dev.sha256.shaCore.menu.Menu;
 import dev.sha256.shaCore.menu.MenuRegistry;
-import org.bukkit.Bukkit;
+import dev.sha256.shaCore.util.Placeholders;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.ItemStack;
 
 public class ConfigMenu extends Menu {
 
@@ -13,41 +14,54 @@ public class ConfigMenu extends Menu {
     private final MenuConfig menuConfig;
 
     public ConfigMenu(MenuRegistry registry, MenuConfig menuConfig, Player player) {
-        super(menuConfig.getTitle(), menuConfig.getSize(),  player);
+        super(Placeholders.apply(player, menuConfig.getTitle()), menuConfig.getType(), menuConfig.getRows(), player);
         this.registry = registry;
         this.menuConfig = menuConfig;
     }
 
     @Override
     protected void setItems() {
-        for(MenuItem item : menuConfig.getItems().values()) {
-            getInventory().setItem(item.slot(), item.item().clone());
+        for (MenuItem item : menuConfig.getItems().values()) {
+            if (item.slot() < 0 || item.slot() >= getSize()) {
+                continue;
+            }
+
+            ItemStack display;
+            if (item.canUse(getPlayer())) {
+                display = item.item();
+            } else if (item.hideLocked()) {
+                continue;
+            } else {
+                display = item.lockedItem() != null ? item.lockedItem() : registry.getLockedItem();
+            }
+            getInventory().setItem(item.slot(), Placeholders.apply(getPlayer(), display));
         }
     }
 
     @Override
     public void handleClick(InventoryClickEvent event) {
-        MenuItem item = menuConfig.getItems().get(event.getRawSlot());
-        if(item == null || item.action().isBlank()) {
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= getSize()) {
             return;
         }
 
-        String[] parts = item.action().split(":", 2);
-        String value = parts.length > 1 ? parts[1] : "";
-        Player player = getPlayer();
+        MenuItem item = menuConfig.getItems().get(slot);
+        if (item == null) {
+            return;
+        }
 
-        Bukkit.getScheduler().runTask(registry.getPlugin(), () -> {
-            switch (parts[0].toLowerCase()) {
-                case "close" -> close();
-                case "command" -> player.performCommand(value);
-                case "open" -> registry.open(value, player);
-                default -> registry.getPlugin().getLogger().warning("Unknown command: " + item.action());
+        Player player = getPlayer();
+        if (!item.canUse(player)) {
+            if (!item.hideLocked()) {
+                registry.getMessages().send(player, "menu-locked");
             }
-        });
+            return;
+        }
+
+        registry.runActions(Placeholders.apply(player, item.actions().forClick(ClickKind.of(event.getClick()))), player);
     }
 
     @Override
     public void handleDrag(InventoryDragEvent event) {
-
     }
 }

@@ -10,10 +10,10 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 
 - **Modules.** Drop module jars into `plugins/ShaCore/modules/` and the core loads, starts and stops them. Listeners, commands and configs a module registers are cleaned up for it.
 - **Commands.** One class per command, with typed arguments, tab completion, subcommands, generated help, permissions, aliases, cooldowns and player-only commands.
-- **Menus.** A base `Menu` class for hand-written GUIs, plus menus built entirely from YAML files with click actions.
+- **Menus.** Build menus in game with a drag-and-drop editor, or write them in YAML or Java. Chest, hopper, furnace, brewing and other layouts are supported, plus anvil menus for text input. Items can run several actions, react differently to each click type, need a permission and show placeholders. `PaginatedMenu` handles long lists. Each menu is its own file.
 - **Configs.** A base `Config` class that creates the file, copies defaults from the jar and reads values into fields. Works for the core, other plugins and modules.
 - **Messages.** Every message lives in an editable `messages.yml`, with `&` colour codes and `&#RRGGBB` hex colours.
-- **Utilities.** `ItemBuilder` for building items in one chain, and `ColorUtil` for colouring text.
+- **Utilities.** `ItemBuilder` for building items in one chain, `ColorUtil` for colouring text, and `Placeholders` for `%player%`-style text with [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) support.
 
 ## Requirements
 
@@ -21,6 +21,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 |---|---|
 | Server | Spigot 1.21.11 or a fork such as Paper |
 | Java | 21 or newer |
+| PlaceholderAPI | Optional |
 
 ## Installation
 
@@ -36,10 +37,19 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | `/shacore` | `/sc` | `shacore.admin` | Shows the help list |
 | `/shacore reload` | `/sc rl` | `shacore.admin.reload` | Reloads configs, messages and modules |
 | `/shacore modules` | `/sc modules` | `shacore.admin.modules` | Lists loaded modules |
+| `/shacore menu` | `/sc gui` | `shacore.admin.menu` | Shows the menu commands |
+| `/shacore menu create <name> <type> [rows]` | | `shacore.admin.menu.create` | Creates a menu and opens the editor |
+| `/shacore menu edit <name>` | | `shacore.admin.menu.edit` | Opens the editor for a menu |
+| `/shacore menu title <name> <title>` | | `shacore.admin.menu.edit` | Changes a menu's title |
+| `/shacore menu open <name> [player]` | | `shacore.admin.menu.open` | Opens a menu for you or another player |
+| `/shacore menu delete <name>` | | `shacore.admin.menu.delete` | Deletes a menu and its file |
+| `/shacore menu list` | | `shacore.admin.menu` | Lists every menu |
 
 | Permission | Description |
 |---|---|
 | `shacore.cooldown.bypass` | Skips every command cooldown |
+
+Each subcommand also needs the permissions of the commands above it, so `/sc menu create` needs `shacore.admin`, `shacore.admin.menu` and `shacore.admin.menu.create`.
 
 All permissions default to server operators.
 
@@ -48,7 +58,7 @@ All permissions default to server operators.
 ```
 plugins/ShaCore/
 ├── messages.yml          every message and the chat prefix
-├── menus/                YAML menus registered through MenuRegistry
+├── menus/                one file per menu, built in game or by hand
 └── modules/
     ├── Warps.jar         a module
     └── Warps/            that module's own data and configs
@@ -62,7 +72,7 @@ ShaCore uses Maven.
 mvn package
 ```
 
-The plugin jar is created at `target/shacore-1.0.0.jar`.
+The plugin jar is created at `target/shacore-1.0.0.jar`. This also runs the unit tests in `src/test/java`. Run them on their own with `mvn test`.
 
 To build modules against your local copy, install it into your local Maven repository:
 
@@ -174,10 +184,98 @@ Arguments are checked, converted and tab-completed for you. Wrong input shows a 
 
 Group commands with `sub(new SomeCommand())`. A command with subcommands shows a generated help list when used on its own.
 
+## Building menus in game
+
+You can build menus without touching a file. Each menu is saved to its own file in `plugins/ShaCore/menus/`.
+
+1. Run `/sc menu create shop chest 3`. This creates `menus/shop.yml` and opens the editor.
+2. Drag items into the menu from your inventory.
+3. Shift-right-click an item to set what it does. The menu closes and asks in chat. Type one action such as `open:shop`, or several separated by `;` such as `close; command:spawn; message:&aWelcome!`. Type `none` to remove them, or `cancel` to go back. The editor then opens again.
+4. Shift-left-click an item to make it need a permission, such as `vip.kit`. Type `none` to remove it.
+5. Close the menu to save it.
+6. Try it with `/sc menu open shop`.
+
+To run different actions for different clicks, start an action with a click type in square brackets:
+
+```
+[left] command:shop buy sword 1; [shift-left] command:shop buy sword 64; [right] open:sword-info
+```
+
+The click types are `[left]`, `[right]`, `[shift-left]` and `[shift-right]`. Actions without a click type run for any click that has no actions of its own.
+
+Run `/sc menu edit shop` to change it later, and `/sc menu title shop &8My Shop` to change its title.
+
+Items you drag into the editor are moved out of your inventory, not copied. Build menus in creative mode and middle-click items to copy them.
+
+Plain items are saved as readable `material`, `name` and `lore` lines. Items with enchantments or other data are saved in full under `item:`, so nothing is lost.
+
+Menu names can only use `a-z`, `0-9`, `-` and `_`.
+
+## Menu types
+
+Set the type when creating a menu, or with `type:` in its file.
+
+| Type | Layout |
+|---|---|
+| `chest` | 1 to 6 rows, set with `rows:` |
+| `ender_chest`, `barrel`, `shulker_box` | 3 rows |
+| `hopper` | 5 slots |
+| `dispenser`, `dropper` | 3 by 3 |
+| `furnace`, `blast_furnace`, `smoker` | 3 slots |
+| `brewing` | 5 slots |
+| `anvil` | Text input |
+
+## Anvil menus
+
+An anvil menu asks the player to type something. They type in the rename box and click the result slot to submit. Closing the anvil cancels it.
+
+### Building one in game
+
+1. Run `/sc menu create namewarp anvil`. The editor opens as a real anvil.
+2. Put an item in the **left** slot. This is the item the player renames, so its look sets the style of the box.
+3. Put an item in the **right** slot if you want a decoration, such as a sign or a book. It's optional.
+4. Click the **result** slot while holding an item to make it the submit button. Click it with an empty hand to go back to the default paper.
+5. Type in the rename box to set the starting text, or clear it to start empty.
+6. Shift-right-click any slot to set the submit actions in chat.
+7. Close the anvil to save it, then try it with `/sc menu open namewarp`.
+
+The result button's name and lore can use `{input}` to show what the player has typed. If the button has no name, it shows the typed text.
+
+Like the chest editor, items you put in the anvil editor are moved out of your inventory, not copied.
+
+### Anvil files
+
+```yaml
+title: "&8Name your warp"
+type: anvil
+text: "my-warp"
+actions:
+  - "command:warp set {input}"
+  - "message:&aSaved warp {input}"
+```
+
+`text` is the starting text in the box, and `{input}` in any action is replaced with what the player typed. The editor saves the left, right and result items under `items:` in slots 0, 1 and 2.
+
+From code:
+
+```java
+new AnvilInput(plugin, player)
+        .title("&8Search")
+        .text("")
+        .left(new ItemBuilder(Material.NAME_TAG).build())
+        .result(new ItemBuilder(Material.LIME_DYE).name("&aSearch for {input}").build())
+        .onSubmit(text -> search(player, text))
+        .onCancel(() -> player.sendMessage("Cancelled"))
+        .open();
+```
+
 ## Menus from YAML
+
+Menus can also be written by hand. Every `.yml` file in `plugins/ShaCore/menus/` loads at startup, and `/sc reload` picks up new files.
 
 ```yaml
 title: "&8Shop"
+type: chest
 rows: 3
 items:
   sword:
@@ -186,21 +284,190 @@ items:
     name: "&bDiamond Sword"
     lore:
       - "&7Click to buy"
-    action: "command:shop buy sword"
+    actions:
+      - "command:shop buy sword"
   close:
     slot: 22
     material: BARRIER
     name: "&cClose"
-    action: "close"
+    actions:
+      - "close"
 ```
 
-Register it with `menuRegistry.register("shop")` and open it with `menuRegistry.open("shop", player)`.
+Open it from code with `menuRegistry.open("shop", player)`.
 
 | Action | Effect |
 |---|---|
 | `close` | Closes the menu |
 | `command:<command>` | Runs a command as the player |
-| `open:<menu>` | Opens another registered menu |
+| `open:<menu>` | Opens another menu |
+| `message:<text>` | Sends the player a coloured message |
+
+An item can run several actions, in order from top to bottom:
+
+```yaml
+  creative:
+    slot: 13
+    material: GRASS_BLOCK
+    name: "&aCreative"
+    actions:
+      - "close"
+      - "command:gamemode creative"
+      - "message:&aCreative mode"
+```
+
+A single `action:` line also works, and can hold several actions separated by `;`.
+
+### Click types
+
+Use `left-actions`, `right-actions`, `shift-left-actions` or `shift-right-actions` to react to one click type. `actions` runs for any click type that has no list of its own.
+
+```yaml
+  sword:
+    slot: 11
+    material: DIAMOND_SWORD
+    name: "&bDiamond Sword"
+    lore:
+      - "&7Left-click to buy 1"
+      - "&7Shift-left-click to buy 64"
+    left-actions:
+      - "command:shop buy sword 1"
+    shift-left-actions:
+      - "command:shop buy sword 64"
+    actions:
+      - "message:&cUse left-click to buy."
+```
+
+### Permissions
+
+Give an item a `permission` and only players with it can use it. Everyone else sees a grey "Locked" pane, or your own `locked` item. Set `hide-locked: true` to hide the item completely instead.
+
+```yaml
+  kit:
+    slot: 13
+    material: CHEST
+    name: "&6VIP Kit"
+    permission: "vip.kit"
+    actions:
+      - "command:kit vip"
+    locked:
+      material: BARRIER
+      name: "&cVIP only"
+      lore:
+        - "&7Buy VIP to unlock this kit"
+```
+
+The locked pane's name and the "no permission" message are in `messages.yml` as `menu-locked-item` and `menu-locked`.
+
+### Placeholders
+
+Menu titles, item names, lore and actions can use placeholders. They are filled in for each player when the menu opens.
+
+| Placeholder | Value |
+|---|---|
+| `%player%` | The player's name |
+| `%player_displayname%` | The player's display name |
+| `%uuid%` | The player's UUID |
+| `%world%` | The world they are in |
+| `%online%` | Players online |
+| `%max_players%` | The server's player limit |
+
+```yaml
+title: "&8Welcome, %player%"
+items:
+  profile:
+    slot: 4
+    material: PLAYER_HEAD
+    name: "&a%player%"
+    lore:
+      - "&7World: &f%world%"
+      - "&7Online: &f%online%/%max_players%"
+```
+
+If [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) is installed, every PlaceholderAPI placeholder works too, such as `%vault_eco_balance%`.
+
+Add your own from a plugin with `Placeholders.register("rank", player -> getRank(player))`, or from a module with `registerPlaceholder(...)`. Module placeholders are removed when the module stops. You can also use `Placeholders.apply(player, text)` anywhere else.
+
+Plugins and modules can add their own actions:
+
+```java
+menuRegistry.registerAction("buy", (player, item) -> shop.buy(player, item));
+```
+
+```yaml
+action: "buy:diamond_sword"
+```
+
+### Menus in code
+
+```java
+public class SettingsMenu extends Menu {
+
+    public SettingsMenu(Player player) {
+        super("&8Settings", GuiType.HOPPER, 1, player);
+    }
+
+    @Override
+    protected void setItems() {
+        getInventory().setItem(2, new ItemBuilder(Material.COMPARATOR).name("&eSettings").build());
+    }
+
+    @Override
+    public void handleClick(InventoryClickEvent event) {
+        if (event.getRawSlot() == 2) {
+            getPlayer().sendMessage("Clicked settings");
+        }
+    }
+
+    @Override
+    public void handleDrag(InventoryDragEvent event) {
+    }
+}
+```
+
+Open it with `new SettingsMenu(player).open()`. Clicks are cancelled for you; override `cancelClicks()` to return `false` for menus players can take items from.
+
+### Paginated menus
+
+`PaginatedMenu` splits a long list across pages, with previous and next arrows in the bottom row. Give it the entries, how to draw one, and what happens on click.
+
+```java
+public class WarpListMenu extends PaginatedMenu<Warp> {
+
+    private final WarpManager warps;
+
+    public WarpListMenu(WarpManager warps, Player player) {
+        super("&8Warps", 6, player);
+        this.warps = warps;
+    }
+
+    @Override
+    protected List<Warp> getEntries() {
+        return warps.getAll();
+    }
+
+    @Override
+    protected ItemStack createItem(Warp warp) {
+        return new ItemBuilder(Material.ENDER_PEARL).name("&a" + warp.name()).build();
+    }
+
+    @Override
+    protected void onEntryClick(Warp warp, InventoryClickEvent event) {
+        getPlayer().teleport(warp.location());
+    }
+}
+```
+
+By default, entries fill every row except the last, the arrows sit in the bottom corners, and they only show when there's another page. Override these to change it:
+
+| Method | Default |
+|---|---|
+| `getEntrySlots()` | Every slot except the bottom row |
+| `getPreviousSlot()`, `getNextSlot()` | Bottom-left and bottom-right |
+| `getPreviousButton()`, `getNextButton()` | Arrows showing the page number |
+| `setControls()` | Nothing. Put extra bottom-row items here, such as a close button |
+
+Call `setPage(n)` to jump to a page, or `update()` to redraw after the list changes. Paginated menus need at least 2 rows.
 
 ## Utilities
 
@@ -222,10 +489,13 @@ dev.sha256.shaCore
 ├── command      command system, arguments and registration
 ├── config       base config classes
 ├── core         the core plugin's own classes and commands
-├── menu         menu system and YAML menus
+├── menu         menu system, menu types and the menu registry
+│   ├── anvil    anvil text input and anvil sessions
+│   ├── config   menus loaded from YAML files
+│   └── editor   the in-game chest and anvil editors
 ├── message      messages.yml
 ├── module       module loader and base Module class
-└── util         ItemBuilder and ColorUtil
+└── util         ItemBuilder, ColorUtil, ChatPrompt and Placeholders
 ```
 
 ## Contributing

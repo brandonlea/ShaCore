@@ -4,6 +4,8 @@ import dev.sha256.shaCore.command.BaseCommand;
 import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.config.IConfig;
+import dev.sha256.shaCore.util.Placeholders;
+import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -12,6 +14,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 public abstract class Module implements IModule {
 
@@ -24,7 +27,13 @@ public abstract class Module implements IModule {
 
     private final ConfigManager configs = new ConfigManager();
     private final List<BaseCommand> commands = new ArrayList<>();
+    private final List<String> placeholders = new ArrayList<>();
     private CommandManager commandManager;
+
+    protected void registerPlaceholder(String key, Function<Player, String> value) {
+        Placeholders.register(key, value);
+        placeholders.add(key);
+    }
 
     protected <T extends IConfig> T registerConfig(T config) {
         return configs.register(config);
@@ -99,6 +108,8 @@ public abstract class Module implements IModule {
         listeners.clear();
         commands.forEach(commandManager::unregister);
         commands.clear();
+        placeholders.forEach(Placeholders::unregister);
+        placeholders.clear();
         configs.clear();
     }
 

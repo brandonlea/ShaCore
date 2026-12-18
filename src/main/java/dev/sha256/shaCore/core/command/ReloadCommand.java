@@ -19,6 +19,7 @@ public class ReloadCommand extends BaseCommand {
     @Override
     protected void execute(CommandContext context) {
         plugin.getConfigManager().reloadAll();
+        plugin.getMenuRegistry().loadAll();
         plugin.getModules().reloadAll();
         context.message("reloaded");
     }

@@ -1,37 +1,158 @@
 package dev.sha256.shaCore.menu;
 
 import dev.sha256.shaCore.config.ConfigManager;
-import dev.sha256.shaCore.menu.config.MenuConfig;
+import dev.sha256.shaCore.menu.anvil.AnvilInput;
 import dev.sha256.shaCore.menu.config.ConfigMenu;
+import dev.sha256.shaCore.menu.config.MenuConfig;
+import dev.sha256.shaCore.menu.config.MenuItem;
+import dev.sha256.shaCore.message.Messages;
+import dev.sha256.shaCore.util.ColorUtil;
+import dev.sha256.shaCore.util.ItemBuilder;
+import dev.sha256.shaCore.util.Placeholders;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 public class MenuRegistry {
 
     private final JavaPlugin plugin;
     private final ConfigManager configManager;
-    private final Map<String, MenuConfig> menus = new HashMap<>();
+    private final Messages messages;
+    private final Map<String, MenuConfig> menus = new TreeMap<>();
+    private final Map<String, MenuAction> actions = new HashMap<>();
 
-    public MenuRegistry(JavaPlugin plugin, ConfigManager configManager) {
+    public MenuRegistry(JavaPlugin plugin, ConfigManager configManager, Messages messages) {
         this.plugin = plugin;
         this.configManager = configManager;
+        this.messages = messages;
+
+        registerAction("close", (player, value) -> player.closeInventory());
+        registerAction("command", (player, value) -> player.performCommand(value));
+        registerAction("message", (player, value) -> player.sendMessage(ColorUtil.color(value)));
+        registerAction("open", (player, value) -> open(value, player));
+    }
+
+    public void loadAll() {
+        File folder = new File(plugin.getDataFolder(), "menus");
+        folder.mkdirs();
+        File[] files = folder.listFiles((dir, name) -> name.endsWith(".yml"));
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            register(file.getName().substring(0, file.getName().length() - 4));
+        }
     }
 
     public void register(String name) {
-        menus.put(name, configManager.register(new MenuConfig(plugin, name)));
+        String key = name.toLowerCase(Locale.ROOT);
+        if (menus.containsKey(key)) {
+            return;
+        }
+        menus.put(key, configManager.register(new MenuConfig(plugin, name)));
+    }
+
+    public MenuConfig create(String name, GuiType type, int rows) {
+        MenuConfig config = configManager.register(new MenuConfig(plugin, name));
+        config.setup(type, rows);
+        menus.put(name.toLowerCase(Locale.ROOT), config);
+        return config;
+    }
+
+    public void delete(String name) {
+        MenuConfig config = menus.remove(name.toLowerCase(Locale.ROOT));
+        if (config == null) {
+            return;
+        }
+        configManager.unregister(config);
+        if (!config.getFile().delete()) {
+            plugin.getLogger().warning("Could not delete " + config.getFile().getName());
+        }
+    }
+
+    public boolean exists(String name) {
+        return menus.containsKey(name.toLowerCase(Locale.ROOT));
+    }
+
+    public MenuConfig get(String name) {
+        return menus.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    public Set<String> getNames() {
+        return Collections.unmodifiableSet(menus.keySet());
     }
 
     public void open(String name, Player player) {
-        MenuConfig config = menus.get(name);
-        if(config == null) {
+        MenuConfig config = get(name);
+        if (config == null) {
             plugin.getLogger().warning("Menu " + name + " was not registered!");
             return;
         }
 
+        if (config.getType() == GuiType.ANVIL) {
+            new AnvilInput(plugin, player)
+                    .title(Placeholders.apply(player, config.getTitle()))
+                    .text(Placeholders.apply(player, config.getText()))
+                    .left(anvilItem(config, AnvilInput.LEFT_SLOT, player))
+                    .right(anvilItem(config, AnvilInput.RIGHT_SLOT, player))
+                    .result(anvilItem(config, AnvilInput.RESULT_SLOT, player))
+                    .onSubmit(input -> runActions(Placeholders.apply(player, config.getSubmitActions()).stream()
+                            .map(action -> action.replace("{input}", input))
+                            .toList(), player))
+                    .open();
+            return;
+        }
+
         new ConfigMenu(this, config, player).open();
+    }
+
+    private static ItemStack anvilItem(MenuConfig config, int slot, Player player) {
+        MenuItem item = config.getItems().get(slot);
+        return item == null ? null : Placeholders.apply(player, item.item());
+    }
+
+    public ItemStack getLockedItem() {
+        return new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(messages.raw("menu-locked-item")).build();
+    }
+
+    public Messages getMessages() {
+        return messages;
+    }
+
+    public void registerAction(String name, MenuAction action) {
+        actions.put(name.toLowerCase(Locale.ROOT), action);
+    }
+
+    public void runAction(String action, Player player) {
+        runActions(MenuConfig.parseActions(action), player);
+    }
+
+    public void runActions(List<String> list, Player player) {
+        if (list.isEmpty()) {
+            return;
+        }
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            for (String action : list) {
+                String[] parts = action.split(":", 2);
+                MenuAction handler = actions.get(parts[0].trim().toLowerCase(Locale.ROOT));
+                if (handler == null) {
+                    plugin.getLogger().warning("Unknown menu action: " + action);
+                    continue;
+                }
+                handler.run(player, parts.length > 1 ? parts[1].trim() : "");
+            }
+        });
     }
 
     public JavaPlugin getPlugin() {
