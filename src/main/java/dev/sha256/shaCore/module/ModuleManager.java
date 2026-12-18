@@ -1,6 +1,7 @@
 package dev.sha256.shaCore.module;
 
 import dev.sha256.shaCore.command.CommandManager;
+import dev.sha256.shaCore.player.PlayerDataManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -22,12 +23,14 @@ public class ModuleManager {
 
     private final JavaPlugin plugin;
     private final CommandManager commandManager;
+    private final PlayerDataManager playerData;
     private final Map<String, Module> modules = new LinkedHashMap<>();
     private final Map<String, URLClassLoader> loaders = new HashMap<>();
 
-    public ModuleManager(JavaPlugin plugin, CommandManager commandManager) {
+    public ModuleManager(JavaPlugin plugin, CommandManager commandManager, PlayerDataManager playerData) {
         this.plugin = plugin;
         this.commandManager = commandManager;
+        this.playerData = playerData;
     }
 
     public void loadAll(File folder) {
@@ -65,7 +68,7 @@ public class ModuleManager {
             }
 
             Module module = (Module) main.getDeclaredConstructor().newInstance();
-            module.init(plugin, description, new File(folder, description.name()), loader, commandManager);
+            module.init(plugin, description, new File(folder, description.name()), loader, commandManager, playerData);
 
             modules.put(key, module);
             loaders.put(key, loader);

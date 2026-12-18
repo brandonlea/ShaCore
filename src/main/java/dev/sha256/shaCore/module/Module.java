@@ -4,7 +4,9 @@ import dev.sha256.shaCore.command.BaseCommand;
 import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.config.IConfig;
+import dev.sha256.shaCore.player.PlayerDataManager;
 import dev.sha256.shaCore.util.Placeholders;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
@@ -29,10 +31,19 @@ public abstract class Module implements IModule {
     private final List<BaseCommand> commands = new ArrayList<>();
     private final List<String> placeholders = new ArrayList<>();
     private CommandManager commandManager;
+    private PlayerDataManager playerData;
 
     protected void registerPlaceholder(String key, Function<Player, String> value) {
         Placeholders.register(key, value);
         placeholders.add(key);
+    }
+
+    protected ConfigurationSection getPlayerData(Player player) {
+        return playerData.get(player).section("modules." + getName());
+    }
+
+    protected PlayerDataManager getPlayerDataManager() {
+        return playerData;
     }
 
     protected <T extends IConfig> T registerConfig(T config) {
@@ -40,7 +51,7 @@ public abstract class Module implements IModule {
     }
 
     public final void init(JavaPlugin plugin, ModuleDescription description, File dataFolder,
-                           ClassLoader classLoader, CommandManager commandManager) {
+                           ClassLoader classLoader, CommandManager commandManager, PlayerDataManager playerData) {
         if(this.plugin != null) {
             throw new IllegalStateException("Module has already been initialized");
         }
@@ -49,6 +60,7 @@ public abstract class Module implements IModule {
         this.dataFolder = dataFolder;
         this.classLoader = classLoader;
         this.commandManager = commandManager;
+        this.playerData = playerData;
     }
 
     protected abstract void onStart();

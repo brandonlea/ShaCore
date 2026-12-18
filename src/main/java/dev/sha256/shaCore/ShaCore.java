@@ -9,6 +9,8 @@ import dev.sha256.shaCore.menu.MenuRegistry;
 import dev.sha256.shaCore.menu.anvil.AnvilListener;
 import dev.sha256.shaCore.message.Messages;
 import dev.sha256.shaCore.module.ModuleManager;
+import dev.sha256.shaCore.player.PlayerDataListener;
+import dev.sha256.shaCore.player.PlayerDataManager;
 import dev.sha256.shaCore.util.ChatPrompt;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -23,6 +25,7 @@ public final class ShaCore extends JavaPlugin {
     private ChatPrompt chatPrompt;
     private MenuRegistry menuRegistry;
     private ModuleManager modules;
+    private PlayerDataManager playerData;
 
     @Override
     public void onEnable() {
@@ -38,7 +41,11 @@ public final class ShaCore extends JavaPlugin {
 
         commandManager.register(new ShaCoreCommand(this));
 
-        modules = new ModuleManager(this, commandManager);
+        playerData = new PlayerDataManager(this);
+        playerData.start();
+        getServer().getPluginManager().registerEvents(new PlayerDataListener(playerData, getLogger()), this);
+
+        modules = new ModuleManager(this, commandManager, playerData);
         modules.loadAll(new File(getDataFolder(), "modules"));
 
         core.start();
@@ -54,6 +61,7 @@ public final class ShaCore extends JavaPlugin {
 
         core.stop();
         modules.disableAll();
+        playerData.shutdown();
         commandManager.unregisterAll();
     }
 
@@ -80,6 +88,10 @@ public final class ShaCore extends JavaPlugin {
 
     public CommandManager getCommandManager() {
         return commandManager;
+    }
+
+    public PlayerDataManager getPlayerData() {
+        return playerData;
     }
 
     public ChatPrompt getChatPrompt() {
