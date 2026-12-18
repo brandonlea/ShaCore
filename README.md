@@ -137,7 +137,27 @@ public final class WarpsModule extends Module {
 }
 ```
 
-Anything registered through `registerConfig`, `registerListener` or `registerCommand` is removed automatically when the module stops or reloads. Do your setup in `onStart()`, not in the constructor.
+Anything registered through `registerConfig`, `registerListener`, `registerCommand` or `registerPlaceholder` is removed automatically when the module stops or reloads. Do your setup in `onStart()`, not in the constructor.
+
+### Scheduling tasks
+
+Use the module's own scheduler methods instead of `Bukkit.getScheduler()`. Any task still waiting or repeating is cancelled when the module stops, so reloading a module never leaves old timers running.
+
+```java
+runTask(() -> player.sendMessage("Next tick"));
+runLater(() -> player.sendMessage("5 seconds later"), 20 * 5);
+runTimer(this::spawnParticles, 0, 20);
+runAsync(() -> database.save(stats));
+```
+
+| Method | Runs |
+|---|---|
+| `runTask(task)` | On the next tick |
+| `runLater(task, delay)` | After `delay` ticks |
+| `runTimer(task, delay, period)` | Every `period` ticks, starting after `delay` |
+| `runAsync(task)`, `runAsyncLater(...)`, `runAsyncTimer(...)` | The same, off the main thread |
+
+Each returns a `BukkitTask`, so you can still cancel one yourself. There are 20 ticks in a second.
 
 ### 4. Build and install
 

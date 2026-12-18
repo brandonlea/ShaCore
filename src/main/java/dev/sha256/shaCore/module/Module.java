@@ -11,6 +11,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.InputStream;
@@ -30,6 +32,7 @@ public abstract class Module implements IModule {
     private final ConfigManager configs = new ConfigManager();
     private final List<BaseCommand> commands = new ArrayList<>();
     private final List<String> placeholders = new ArrayList<>();
+    private final List<BukkitTask> tasks = new ArrayList<>();
     private CommandManager commandManager;
     private PlayerDataManager playerData;
 
@@ -105,6 +108,42 @@ public abstract class Module implements IModule {
         enable();
     }
 
+    protected BukkitTask runTask(Runnable task) {
+        return track(scheduler().runTask(plugin, task));
+    }
+
+    protected BukkitTask runLater(Runnable task, long delayTicks) {
+        return track(scheduler().runTaskLater(plugin, task, delayTicks));
+    }
+
+    protected BukkitTask runTimer(Runnable task, long delayTicks, long periodTicks) {
+        return track(scheduler().runTaskTimer(plugin, task, delayTicks, periodTicks));
+    }
+
+    protected BukkitTask runAsync(Runnable task) {
+        return track(scheduler().runTaskAsynchronously(plugin, task));
+    }
+
+    protected BukkitTask runAsyncLater(Runnable task, long delayTicks) {
+        return track(scheduler().runTaskLaterAsynchronously(plugin, task, delayTicks));
+    }
+
+    protected BukkitTask runAsyncTimer(Runnable task, long delayTicks, long periodTicks) {
+        return track(scheduler().runTaskTimerAsynchronously(plugin, task, delayTicks, periodTicks));
+    }
+
+    private BukkitScheduler scheduler() {
+        return plugin.getServer().getScheduler();
+    }
+
+    private BukkitTask track(BukkitTask task) {
+        BukkitScheduler scheduler = scheduler();
+        tasks.removeIf(old -> old.isCancelled()
+                || (!scheduler.isQueued(old.getTaskId()) && !scheduler.isCurrentlyRunning(old.getTaskId())));
+        tasks.add(task);
+        return task;
+    }
+
     protected void registerListener(Listener listener) {
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
         listeners.add(listener);
@@ -116,6 +155,8 @@ public abstract class Module implements IModule {
     }
 
     private void cleanup() {
+        tasks.forEach(BukkitTask::cancel);
+        tasks.clear();
         listeners.forEach(HandlerList::unregisterAll);
         listeners.clear();
         commands.forEach(commandManager::unregister);
