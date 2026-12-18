@@ -11,6 +11,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 - **Modules.** Drop module jars into `plugins/ShaCore/modules/` and the core loads, starts and stops them. Listeners, commands and configs a module registers are cleaned up for it.
 - **Commands.** One class per command, with typed arguments, tab completion, subcommands, generated help, permissions, aliases, cooldowns and player-only commands.
 - **Menus.** Build menus in game with a drag-and-drop editor, or write them in YAML or Java. Chest, hopper, furnace, brewing and other layouts are supported, plus anvil menus for text input. Items can run several actions, react differently to each click type, need a permission and show placeholders. `PaginatedMenu` handles long lists. Each menu is its own file.
+- **Player data.** Every player gets their own file, loaded when they join and saved when they leave. Modules get their own section of it, with a first-join event and offline player loading.
 - **Configs.** A base `Config` class that creates the file, copies defaults from the jar and reads values into fields. Works for the core, other plugins and modules.
 - **Messages.** Every message lives in an editable `messages.yml`, with `&` colour codes and `&#RRGGBB` hex colours.
 - **Utilities.** `ItemBuilder` for building items in one chain, `ColorUtil` for colouring text, and `Placeholders` for `%player%`-style text with [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) support.
@@ -44,6 +45,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | `/shacore menu open <name> [player]` | | `shacore.admin.menu.open` | Opens a menu for you or another player |
 | `/shacore menu delete <name>` | | `shacore.admin.menu.delete` | Deletes a menu and its file |
 | `/shacore menu list` | | `shacore.admin.menu` | Lists every menu |
+| `/shacore player <name>` | `/sc p` | `shacore.admin.player` | Shows a player's saved data, even if they're offline |
 
 | Permission | Description |
 |---|---|
@@ -59,6 +61,7 @@ All permissions default to server operators.
 plugins/ShaCore/
 ├── messages.yml          every message and the chat prefix
 ├── menus/                one file per menu, built in game or by hand
+├── players/              one <uuid>.yml per player
 └── modules/
     ├── Warps.jar         a module
     └── Warps/            that module's own data and configs
@@ -371,6 +374,8 @@ Menu titles, item names, lore and actions can use placeholders. They are filled 
 | `%world%` | The world they are in |
 | `%online%` | Players online |
 | `%max_players%` | The server's player limit |
+| `%first_join%` | When the player first joined |
+| `%last_join%` | When the player last joined |
 
 ```yaml
 title: "&8Welcome, %player%"
@@ -469,6 +474,60 @@ By default, entries fill every row except the last, the arrows sit in the bottom
 
 Call `setPage(n)` to jump to a page, or `update()` to redraw after the list changes. Paginated menus need at least 2 rows.
 
+## Player data
+
+Each player has a file at `plugins/ShaCore/players/<uuid>.yml`. It's created the first time they join, loaded when they log in, and saved when they leave. Everyone online is also saved every 5 minutes and when the server stops. The file uses the player's UUID, so it keeps working if they change their name.
+
+```yaml
+name: Steve
+first-join: 1766000000000
+last-join: 1766089000000
+modules:
+  Warps:
+    homes:
+      base: "world,100,64,-20"
+  Economy:
+    balance: 250.0
+```
+
+### From a module
+
+`getPlayerData(player)` gives your module its own section of the player's file, so modules can't overwrite each other's data. Change it and ShaCore saves it for you.
+
+```java
+getPlayerData(player).set("balance", 250.0);
+double balance = getPlayerData(player).getDouble("balance", 0);
+```
+
+Call it on the main thread, for online players. For someone who's offline, load their file in the background:
+
+```java
+getPlayerDataManager().load(uuid).thenAccept(data -> {
+    if (data == null) {
+        return;
+    }
+    data.section("modules." + getName()).set("balance", 0.0);
+    getPlayerDataManager().save(data);
+});
+```
+
+`data` is `null` if that player has never joined. Offline data isn't saved automatically, so call `save(data)` after changing it.
+
+### First join
+
+`PlayerFirstJoinEvent` fires when a player joins for the first time, which is useful for starter kits or welcome messages:
+
+```java
+@EventHandler
+public void onFirstJoin(PlayerFirstJoinEvent event) {
+    event.getPlayer().getInventory().addItem(starterKit);
+}
+```
+
+### Dates
+
+`%first_join%`, `%last_join%` and `/sc player` use `date-format` from `messages.yml`. The default is `dd/MM/yyyy`. It uses Java's [date pattern letters](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html#patterns), so `yyyy-MM-dd HH:mm` also works.
+
 ## Utilities
 
 ```java
@@ -495,6 +554,7 @@ dev.sha256.shaCore
 │   └── editor   the in-game chest and anvil editors
 ├── message      messages.yml
 ├── module       module loader and base Module class
+├── player       player data, its listener and events
 └── util         ItemBuilder, ColorUtil, ChatPrompt and Placeholders
 ```
 
