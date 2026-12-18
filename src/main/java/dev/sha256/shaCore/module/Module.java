@@ -21,6 +21,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.logging.Logger;
 
 public abstract class Module implements IModule {
 
@@ -30,6 +31,8 @@ public abstract class Module implements IModule {
     private ClassLoader classLoader;
     private final List<Listener> listeners = new ArrayList<>();
     private boolean enabled;
+
+    private Logger logger;
 
     private final ConfigManager configs = new ConfigManager();
     private final List<BaseCommand> commands = new ArrayList<>();
@@ -70,6 +73,7 @@ public abstract class Module implements IModule {
         this.classLoader = classLoader;
         this.commandManager = commandManager;
         this.playerData = playerData;
+        this.logger = plugin.getLogger();
     }
 
     protected abstract void onStart();
@@ -196,5 +200,9 @@ public abstract class Module implements IModule {
 
     public InputStream getResource(String path) {
         return classLoader.getResourceAsStream(path);
+    }
+
+    public Logger getLogger() {
+        return logger;
     }
 }
