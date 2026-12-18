@@ -56,6 +56,10 @@ public class CommandManager {
         queueRefresh();
     }
 
+    public int getRegisteredCount() {
+        return registered.size();
+    }
+
     public void unregisterAll() {
         new ArrayList<>(registered.keySet()).forEach(this::unregister);
     }

@@ -16,5 +16,6 @@ public class ShaCoreCommand extends BaseCommand {
         sub(new ModulesCommand(plugin));
         sub(new MenuCommand(plugin));
         sub(new PlayerCommand(plugin));
+        sub(new DebugCommand(plugin));
     }
 }

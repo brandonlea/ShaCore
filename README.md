@@ -48,6 +48,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | `/shacore menu delete <name>` | | `shacore.admin.menu.delete` | Deletes a menu and its file |
 | `/shacore menu list` | | `shacore.admin.menu` | Lists every menu |
 | `/shacore player <name>` | `/sc p` | `shacore.admin.player` | Shows a player's saved data, even if they're offline |
+| `/shacore debug` | | `shacore.admin.debug` | Shows modules, commands, menus, loaded player data, hooks, memory and versions |
 
 | Permission | Description |
 |---|---|

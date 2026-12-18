@@ -133,6 +133,10 @@ public class PlayerDataManager {
         });
     }
 
+    public int getLoadedCount() {
+        return loaded.size();
+    }
+
     public void saveAll() {
         loaded.values().forEach(this::save);
     }
