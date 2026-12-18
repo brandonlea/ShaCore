@@ -58,6 +58,11 @@ public class Messages extends Config {
         config.addDefault("menu-action-set", "&aSlot &e{slot} &anow runs &e{action}&a.");
         config.addDefault("anvil-action-prompt", "&7Type the actions to run when the player submits, separated by &e; &7and using &e{input} &7for their text (now: &e{action}&7). Type &enone &7to remove them or &ecancel &7to stop.");
         config.addDefault("date-format", "dd/MM/yyyy");
+        config.addDefault("player-no-data", "&cNo saved data for &e{player}&c.");
+        config.addDefault("player-info-header", "&7Player &e{player} &7({status}&7)");
+        config.addDefault("player-info-line", " &8- &7{key}: &f{value}");
+        config.addDefault("player-online", "&aonline");
+        config.addDefault("player-offline", "&coffline");
         config.addDefault("anvil-action-set", "&a{menu} now runs &e{action} &aon submit.");
     }
 
