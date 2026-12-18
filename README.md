@@ -104,14 +104,43 @@ A module is a small jar that ShaCore loads at startup. It needs a `module.yml` a
 
 ### 1. Add ShaCore as a dependency
 
-```xml
-<dependency>
-    <groupId>org.spigotmc</groupId>
-    <artifactId>spigot-api</artifactId>
-    <version>1.21.11-R0.1-SNAPSHOT</version>
-    <scope>provided</scope>
-</dependency>
+The quickest start is the [module template](https://github.com/brandonlea/ShaCore-Module-Template), which has all of this set up. To do it by hand, add the repositories and dependencies to your module's `pom.xml`. ShaCore is built by [JitPack](https://jitpack.io/#brandonlea/ShaCore) from its GitHub releases:
 
+```xml
+<repositories>
+    <repository>
+        <id>spigotmc-repo</id>
+        <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
+    </repository>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+
+<dependencies>
+    <dependency>
+        <groupId>org.spigotmc</groupId>
+        <artifactId>spigot-api</artifactId>
+        <version>1.21.11-R0.1-SNAPSHOT</version>
+        <scope>provided</scope>
+    </dependency>
+    <dependency>
+        <groupId>com.github.brandonlea</groupId>
+        <artifactId>ShaCore</artifactId>
+        <version>v1.0.0</version>
+        <scope>provided</scope>
+    </dependency>
+</dependencies>
+```
+
+The version is a release tag such as `v1.0.0`. Use `main-SNAPSHOT` for the latest unreleased code.
+
+Both dependencies must use the `provided` scope. The server already has these classes, and bundling them into your module stops ShaCore from recognising it.
+
+To build against your own local copy of ShaCore instead, run `mvn install` in the ShaCore folder and use this dependency:
+
+```xml
 <dependency>
     <groupId>dev.sha256</groupId>
     <artifactId>shacore</artifactId>
@@ -119,8 +148,6 @@ A module is a small jar that ShaCore loads at startup. It needs a `module.yml` a
     <scope>provided</scope>
 </dependency>
 ```
-
-Both must use the `provided` scope. The server already has these classes, and bundling them into your module stops ShaCore from recognising it.
 
 ### 2. Add `src/main/resources/module.yml`
 
