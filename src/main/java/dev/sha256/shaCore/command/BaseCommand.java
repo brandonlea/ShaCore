@@ -4,10 +4,12 @@ import dev.sha256.shaCore.command.argument.Argument;
 import dev.sha256.shaCore.command.argument.ArgumentException;
 import dev.sha256.shaCore.command.argument.ArgumentType;
 import dev.sha256.shaCore.message.Messages;
+import dev.sha256.shaCore.util.Cooldowns;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.util.StringUtil;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -26,7 +28,7 @@ public abstract class BaseCommand {
     private final List<String> aliases = new ArrayList<>();
     private final List<Argument> arguments = new ArrayList<>();
     private final Map<String, BaseCommand> subCommands = new LinkedHashMap<>();
-    private final Map<UUID, Long> cooldowns = new HashMap<>();
+    private final Cooldowns<UUID> cooldowns = new Cooldowns<>();
     private String permission;
     private String description = "";
     private boolean playerOnly;
@@ -125,7 +127,7 @@ public abstract class BaseCommand {
         execute(new CommandContext(sender, label, values, messages));
 
         if (sender instanceof Player player && cooldownMillis > 0 && !player.hasPermission(COOLDOWN_BYPASS)) {
-            cooldowns.put(player.getUniqueId(), System.currentTimeMillis() + cooldownMillis);
+            cooldowns.start(player.getUniqueId(), Duration.ofMillis(cooldownMillis));
         }
     }
 
@@ -200,17 +202,10 @@ public abstract class BaseCommand {
             return false;
         }
 
-        Long until = cooldowns.get(player.getUniqueId());
-        long now = System.currentTimeMillis();
-        if (until == null) {
+        if (!cooldowns.isActive(player.getUniqueId())) {
             return false;
         }
-        if (until <= now) {
-            cooldowns.remove(player.getUniqueId());
-            return false;
-        }
-
-        messages.send(player, "cooldown", "time", (until - now + 999) / 1000);
+        messages.send(player, "cooldown", "time", cooldowns.remainingSeconds(player.getUniqueId()));
         return true;
     }
 

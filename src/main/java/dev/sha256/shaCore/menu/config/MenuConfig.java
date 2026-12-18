@@ -170,7 +170,7 @@ public class MenuConfig extends Config {
 
         int slot = s.getInt("slot");
         items.put(slot, new MenuItem(slot, item, ClickActions.of(actions), s.getString("permission"),
-                locked, s.getBoolean("hide-locked", false)));
+                locked, s.getBoolean("hide-locked", false), (long) (s.getDouble("cooldown", 0) * 1000)));
         keys.put(slot, key);
     }
 

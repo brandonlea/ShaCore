@@ -8,6 +8,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.List;
+
 public class ConfigMenu extends Menu {
 
     private final MenuRegistry registry;
@@ -58,7 +60,11 @@ public class ConfigMenu extends Menu {
             return;
         }
 
-        registry.runActions(Placeholders.apply(player, item.actions().forClick(ClickKind.of(event.getClick()))), player);
+        List<String> actions = item.actions().forClick(ClickKind.of(event.getClick()));
+        if (actions.isEmpty() || !registry.checkCooldown(player, menuConfig, item)) {
+            return;
+        }
+        registry.runActions(Placeholders.apply(player, actions), player);
     }
 
     @Override

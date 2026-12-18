@@ -325,6 +325,7 @@ Open it from code with `menuRegistry.open("shop", player)`.
 | `command:<command>` | Runs a command as the player |
 | `open:<menu>` | Opens another menu |
 | `message:<text>` | Sends the player a coloured message |
+| `confirm` or `confirm:<title>` | Opens an "Are you sure?" menu. The actions after it only run if the player clicks Confirm |
 
 An item can run several actions, in order from top to bottom:
 
@@ -381,6 +382,24 @@ Give an item a `permission` and only players with it can use it. Everyone else s
 ```
 
 The locked pane's name and the "no permission" message are in `messages.yml` as `menu-locked-item` and `menu-locked`.
+
+### Confirming and cooldowns
+
+Put `confirm` before actions that shouldn't happen by accident. Everything after it waits for the player to click Confirm, and closing the menu or clicking Cancel stops them.
+
+```yaml
+  reset:
+    slot: 22
+    material: TNT
+    name: "&cReset your plot"
+    cooldown: 30
+    actions:
+      - "confirm:&8Reset your plot?"
+      - "command:plot reset"
+      - "message:&aYour plot was reset."
+```
+
+`cooldown` is in seconds, for each player and each item. Players with `shacore.cooldown.bypass` skip it. The wait message is `cooldown` in `messages.yml`, shared with command cooldowns.
 
 ### Placeholders
 
@@ -494,6 +513,18 @@ By default, entries fill every row except the last, the arrows sit in the bottom
 
 Call `setPage(n)` to jump to a page, or `update()` to redraw after the list changes. Paginated menus need at least 2 rows.
 
+### Confirm menus in code
+
+```java
+new ConfirmMenu(plugin, "&8Delete warp?", player)
+        .info(new ItemBuilder(Material.ENDER_PEARL).name("&e" + warp.name()).build())
+        .onConfirm(() -> warps.delete(warp))
+        .onCancel(() -> player.sendMessage("Kept your warp"))
+        .open();
+```
+
+Closing the menu counts as cancelling. `confirmItem(...)` and `cancelItem(...)` change the two buttons.
+
 ## Player data
 
 Each player has a file at `plugins/ShaCore/players/<uuid>.yml`. It's created the first time they join, loaded when they log in, and saved when they leave. Everyone online is also saved every 5 minutes and when the server stops. The file uses the player's UUID, so it keeps working if they change their name.
@@ -549,6 +580,24 @@ public void onFirstJoin(PlayerFirstJoinEvent event) {
 `%first_join%`, `%last_join%` and `/sc player` use `date-format` from `messages.yml`. The default is `dd/MM/yyyy`. It uses Java's [date pattern letters](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html#patterns), so `yyyy-MM-dd HH:mm` also works.
 
 ## Utilities
+
+### Cooldowns
+
+`Cooldowns` tracks cooldowns for any key, such as a player's UUID. Command and menu cooldowns use it too.
+
+```java
+private final Cooldowns<UUID> kitCooldowns = new Cooldowns<>();
+
+if (!kitCooldowns.tryStart(player.getUniqueId(), Duration.ofHours(1))) {
+    player.sendMessage("Wait " + kitCooldowns.remainingSeconds(player.getUniqueId()) + "s");
+    return;
+}
+giveKit(player);
+```
+
+`tryStart` starts the cooldown and returns `true`, or returns `false` if one is already running. There's also `start`, `isActive`, `remainingMillis`, `clear` and `clearAll`.
+
+### Items and colours
 
 ```java
 ItemStack sword = new ItemBuilder(Material.DIAMOND_SWORD)

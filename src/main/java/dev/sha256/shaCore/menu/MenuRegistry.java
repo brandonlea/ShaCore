@@ -7,6 +7,7 @@ import dev.sha256.shaCore.menu.config.MenuConfig;
 import dev.sha256.shaCore.menu.config.MenuItem;
 import dev.sha256.shaCore.message.Messages;
 import dev.sha256.shaCore.util.ColorUtil;
+import dev.sha256.shaCore.util.Cooldowns;
 import dev.sha256.shaCore.util.ItemBuilder;
 import dev.sha256.shaCore.util.Placeholders;
 import org.bukkit.Bukkit;
@@ -16,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +33,7 @@ public class MenuRegistry {
     private final Messages messages;
     private final Map<String, MenuConfig> menus = new TreeMap<>();
     private final Map<String, MenuAction> actions = new HashMap<>();
+    private final Cooldowns<String> cooldowns = new Cooldowns<>();
 
     public MenuRegistry(JavaPlugin plugin, ConfigManager configManager, Messages messages) {
         this.plugin = plugin;
@@ -142,17 +145,42 @@ public class MenuRegistry {
         if (list.isEmpty()) {
             return;
         }
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            for (String action : list) {
-                String[] parts = action.split(":", 2);
-                MenuAction handler = actions.get(parts[0].trim().toLowerCase(Locale.ROOT));
-                if (handler == null) {
-                    plugin.getLogger().warning("Unknown menu action: " + action);
-                    continue;
-                }
-                handler.run(player, parts.length > 1 ? parts[1].trim() : "");
+        Bukkit.getScheduler().runTask(plugin, () -> execute(list, 0, player));
+    }
+
+    private void execute(List<String> list, int start, Player player) {
+        for (int i = start; i < list.size(); i++) {
+            String action = list.get(i);
+            String[] parts = action.split(":", 2);
+            String name = parts[0].trim().toLowerCase(Locale.ROOT);
+            String value = parts.length > 1 ? parts[1].trim() : "";
+
+            if (name.equals("confirm")) {
+                int next = i + 1;
+                String title = value.isEmpty() ? messages.raw("menu-confirm-title") : ColorUtil.color(value);
+                new ConfirmMenu(plugin, title, player).onConfirm(() -> execute(list, next, player)).open();
+                return;
             }
-        });
+
+            MenuAction handler = actions.get(name);
+            if (handler == null) {
+                plugin.getLogger().warning("Unknown menu action: " + action);
+                continue;
+            }
+            handler.run(player, value);
+        }
+    }
+
+    public boolean checkCooldown(Player player, MenuConfig config, MenuItem item) {
+        if (item.cooldownMillis() <= 0 || player.hasPermission("shacore.cooldown.bypass")) {
+            return true;
+        }
+        String key = player.getUniqueId() + ":" + config.getName() + ":" + item.slot();
+        if (cooldowns.tryStart(key, Duration.ofMillis(item.cooldownMillis()))) {
+            return true;
+        }
+        messages.send(player, "cooldown", "time", cooldowns.remainingSeconds(key));
+        return false;
     }
 
     public JavaPlugin getPlugin() {
