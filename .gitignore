@@ -111,4 +111,6 @@ buildNumber.properties
 
 # Common working directory
 run/
-/src/main/java/dev/sha256/shaCore/debug/
+
+# Local test code
+src/main/java/dev/sha256/shaCore/debug/

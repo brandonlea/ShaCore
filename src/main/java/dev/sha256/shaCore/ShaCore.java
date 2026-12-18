@@ -4,7 +4,6 @@ import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.core.Core;
 import dev.sha256.shaCore.core.command.ShaCoreCommand;
-import dev.sha256.shaCore.debug.PlayerListener;
 import dev.sha256.shaCore.menu.MenuListener;
 import dev.sha256.shaCore.menu.MenuRegistry;
 import dev.sha256.shaCore.message.Messages;
@@ -39,9 +38,7 @@ public final class ShaCore extends JavaPlugin {
 
         core.start();
 
-        getServer().getPluginManager().registerEvents(new MenuListener(), this);
-        getServer().getPluginManager().registerEvents(new PlayerListener(), this);
-    }
+        getServer().getPluginManager().registerEvents(new MenuListener(), this);    }
 
     @Override
     public void onDisable() {
