@@ -80,6 +80,13 @@ mvn package
 
 The plugin jar is created at `target/shacore-1.0.0.jar`. This also runs the unit tests in `src/test/java`. Run them on their own with `mvn test`.
 
+Every push to `main` is also built on GitHub, where the tests run and the jar can be downloaded from the run's **Artifacts**. Pushing a tag such as `v1.0.0` publishes a GitHub release with the jar attached:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 To build modules against your local copy, install it into your local Maven repository:
 
 ```bash
