@@ -54,6 +54,8 @@ public class Messages extends Config {
         config.addDefault("menu-locked", "&cYou don't have permission to use that.");
         config.addDefault("menu-locked-item", "&cLocked");
         config.addDefault("menu-confirm-title", "&8Are you sure?");
+        config.addDefault("not-enough-money", "&cYou need &e{price} &cbut only have &e{balance}&c.");
+        config.addDefault("economy-disabled", "&cThe economy is not available right now.");
         config.addDefault("menu-editor-help", "&7Place items to build the menu. &eShift-right-click &7an item to set its actions, &eshift-left-click &7to set a permission. Close to save.");
         config.addDefault("anvil-editor-help", "&7Put items in the left and right slots, and click the result slot with an item to set the button. Type in the box to set the starting text. &eShift-right-click &7a slot to set the submit actions. Close to save.");
         config.addDefault("menu-action-set", "&aSlot &e{slot} &anow runs &e{action}&a.");

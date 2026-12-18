@@ -4,6 +4,8 @@ import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.core.Core;
 import dev.sha256.shaCore.core.command.ShaCoreCommand;
+import dev.sha256.shaCore.economy.EconomyManager;
+import dev.sha256.shaCore.economy.EconomyService;
 import dev.sha256.shaCore.menu.MenuListener;
 import dev.sha256.shaCore.menu.MenuRegistry;
 import dev.sha256.shaCore.menu.anvil.AnvilListener;
@@ -13,6 +15,7 @@ import dev.sha256.shaCore.player.PlayerDataListener;
 import dev.sha256.shaCore.player.PlayerDataManager;
 import dev.sha256.shaCore.player.PlayerPlaceholders;
 import dev.sha256.shaCore.util.ChatPrompt;
+import dev.sha256.shaCore.util.Placeholders;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -27,6 +30,7 @@ public final class ShaCore extends JavaPlugin {
     private MenuRegistry menuRegistry;
     private ModuleManager modules;
     private PlayerDataManager playerData;
+    private EconomyManager economy;
 
     @Override
     public void onEnable() {
@@ -37,7 +41,10 @@ public final class ShaCore extends JavaPlugin {
         messages = configManager.register(new Messages(this));
         commandManager = new CommandManager(this, messages);
         chatPrompt = new ChatPrompt(this, messages);
-        menuRegistry = new MenuRegistry(this, configManager, messages);
+        economy = new EconomyManager(getLogger());
+        getServer().getScheduler().runTask(this, economy::hook);
+        Placeholders.register("balance", player -> economy.format(economy.getBalance(player)));
+        menuRegistry = new MenuRegistry(this, configManager, messages, economy);
         menuRegistry.loadAll();
 
         commandManager.register(new ShaCoreCommand(this));
@@ -94,6 +101,10 @@ public final class ShaCore extends JavaPlugin {
 
     public PlayerDataManager getPlayerData() {
         return playerData;
+    }
+
+    public EconomyService getEconomy() {
+        return economy;
     }
 
     public ChatPrompt getChatPrompt() {

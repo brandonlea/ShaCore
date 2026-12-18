@@ -3,4 +3,4 @@ version: '${version}'
 
 main: dev.sha256.shaCore.ShaCore
 api-version: '1.21'
-softdepend: [PlaceholderAPI]
+softdepend: [PlaceholderAPI, Vault]

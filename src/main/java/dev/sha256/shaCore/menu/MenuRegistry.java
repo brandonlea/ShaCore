@@ -1,6 +1,7 @@
 package dev.sha256.shaCore.menu;
 
 import dev.sha256.shaCore.config.ConfigManager;
+import dev.sha256.shaCore.economy.EconomyService;
 import dev.sha256.shaCore.menu.anvil.AnvilInput;
 import dev.sha256.shaCore.menu.config.ConfigMenu;
 import dev.sha256.shaCore.menu.config.MenuConfig;
@@ -33,17 +34,42 @@ public class MenuRegistry {
     private final Messages messages;
     private final Map<String, MenuConfig> menus = new TreeMap<>();
     private final Map<String, MenuAction> actions = new HashMap<>();
+    private final Map<String, MenuCondition> conditions = new HashMap<>();
+    private final EconomyService economy;
     private final Cooldowns<String> cooldowns = new Cooldowns<>();
 
-    public MenuRegistry(JavaPlugin plugin, ConfigManager configManager, Messages messages) {
+    public MenuRegistry(JavaPlugin plugin, ConfigManager configManager, Messages messages, EconomyService economy) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.messages = messages;
+        this.economy = economy;
 
         registerAction("close", (player, value) -> player.closeInventory());
         registerAction("command", (player, value) -> player.performCommand(value));
         registerAction("message", (player, value) -> player.sendMessage(ColorUtil.color(value)));
         registerAction("open", (player, value) -> open(value, player));
+        registerAction("give-money", (player, value) -> {
+            double amount = amount(value);
+            if (amount >= 0) {
+                economy.deposit(player, amount);
+            }
+        });
+        registerAction("take-money", (player, value) -> {
+            double amount = amount(value);
+            if (amount >= 0) {
+                economy.withdraw(player, amount);
+            }
+        });
+
+        registerCondition("has-permission", (player, value) -> {
+            if (player.hasPermission(value)) {
+                return true;
+            }
+            messages.send(player, "menu-locked");
+            return false;
+        });
+        registerCondition("has-money", (player, value) -> canAfford(player, value));
+        registerCondition("pay", (player, value) -> canAfford(player, value) && economy.withdraw(player, amount(value)));
     }
 
     public void loadAll() {
@@ -133,6 +159,39 @@ public class MenuRegistry {
         return messages;
     }
 
+    private boolean canAfford(Player player, String value) {
+        double amount = amount(value);
+        if (amount < 0) {
+            return false;
+        }
+        if (!economy.isEnabled()) {
+            messages.send(player, "economy-disabled");
+            return false;
+        }
+        if (economy.has(player, amount)) {
+            return true;
+        }
+        messages.send(player, "not-enough-money", "price", economy.format(amount),
+                "balance", economy.format(economy.getBalance(player)));
+        return false;
+    }
+
+    private double amount(String value) {
+        try {
+            double amount = Double.parseDouble(value);
+            if (amount >= 0 && Double.isFinite(amount)) {
+                return amount;
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        plugin.getLogger().warning("Invalid money amount in menu action: " + value);
+        return -1;
+    }
+
+    public void registerCondition(String name, MenuCondition condition) {
+        conditions.put(name.toLowerCase(Locale.ROOT), condition);
+    }
+
     public void registerAction(String name, MenuAction action) {
         actions.put(name.toLowerCase(Locale.ROOT), action);
     }
@@ -160,6 +219,14 @@ public class MenuRegistry {
                 String title = value.isEmpty() ? messages.raw("menu-confirm-title") : ColorUtil.color(value);
                 new ConfirmMenu(plugin, title, player).onConfirm(() -> execute(list, next, player)).open();
                 return;
+            }
+
+            MenuCondition condition = conditions.get(name);
+            if (condition != null) {
+                if (!condition.test(player, value)) {
+                    return;
+                }
+                continue;
             }
 
             MenuAction handler = actions.get(name);

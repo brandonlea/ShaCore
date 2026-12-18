@@ -12,6 +12,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 - **Commands.** One class per command, with typed arguments, tab completion, subcommands, generated help, permissions, aliases, cooldowns and player-only commands.
 - **Menus.** Build menus in game with a drag-and-drop editor, or write them in YAML or Java. Chest, hopper, furnace, brewing and other layouts are supported, plus anvil menus for text input. Items can run several actions, react differently to each click type, need a permission and show placeholders. `PaginatedMenu` handles long lists. Each menu is its own file.
 - **Player data.** Every player gets their own file, loaded when they join and saved when they leave. Modules get their own section of it, with a first-join event and offline player loading.
+- **Economy.** Optional [Vault](https://www.spigotmc.org/resources/vault.34315/) support, with menu actions to charge, pay and check money, so menus can work as shops.
 - **Configs.** A base `Config` class that creates the file, copies defaults from the jar and reads values into fields. Works for the core, other plugins and modules.
 - **Messages.** Every message lives in an editable `messages.yml`, with `&` colour codes and `&#RRGGBB` hex colours.
 - **Utilities.** `ItemBuilder` for building items in one chain, `ColorUtil` for colouring text, and `Placeholders` for `%player%`-style text with [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) support.
@@ -23,6 +24,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | Server | Spigot 1.21.11 or a fork such as Paper |
 | Java | 21 or newer |
 | PlaceholderAPI | Optional |
+| Vault and an economy plugin | Optional, for money in menus |
 
 ## Installation
 
@@ -325,6 +327,8 @@ Open it from code with `menuRegistry.open("shop", player)`.
 | `command:<command>` | Runs a command as the player |
 | `open:<menu>` | Opens another menu |
 | `message:<text>` | Sends the player a coloured message |
+| `give-money:<amount>` | Gives the player money (needs Vault) |
+| `take-money:<amount>` | Takes money without checking they have it (needs Vault) |
 | `confirm` or `confirm:<title>` | Opens an "Are you sure?" menu. The actions after it only run if the player clicks Confirm |
 
 An item can run several actions, in order from top to bottom:
@@ -383,6 +387,41 @@ Give an item a `permission` and only players with it can use it. Everyone else s
 
 The locked pane's name and the "no permission" message are in `messages.yml` as `menu-locked-item` and `menu-locked`.
 
+### Requirements
+
+Requirements go in the action list like actions. If one fails, the player gets a message and the actions after it don't run.
+
+| Requirement | Passes if |
+|---|---|
+| `has-permission:<permission>` | The player has the permission |
+| `has-money:<amount>` | The player has at least that much money |
+| `pay:<amount>` | The player can afford it. The money is taken straight away |
+
+A shop item that charges first, then gives the item:
+
+```yaml
+  sword:
+    slot: 11
+    material: DIAMOND_SWORD
+    name: "&bDiamond Sword"
+    lore:
+      - "&7Price: &f$100"
+      - "&7Balance: &f%balance%"
+    actions:
+      - "confirm:&8Buy for $100?"
+      - "pay:100"
+      - "command:minecraft:give %player% diamond_sword"
+      - "message:&aBought a diamond sword!"
+```
+
+`command:` runs as the player, so to give items use a command the player is allowed to run. Plugins and modules can add their own requirements:
+
+```java
+menuRegistry.registerCondition("level", (player, value) -> player.getLevel() >= Integer.parseInt(value));
+```
+
+The money messages are `not-enough-money` and `economy-disabled` in `messages.yml`.
+
 ### Confirming and cooldowns
 
 Put `confirm` before actions that shouldn't happen by accident. Everything after it waits for the player to click Confirm, and closing the menu or clicking Cancel stops them.
@@ -415,6 +454,7 @@ Menu titles, item names, lore and actions can use placeholders. They are filled 
 | `%max_players%` | The server's player limit |
 | `%first_join%` | When the player first joined |
 | `%last_join%` | When the player last joined |
+| `%balance%` | The player's money, formatted by your economy plugin |
 
 ```yaml
 title: "&8Welcome, %player%"
@@ -579,6 +619,26 @@ public void onFirstJoin(PlayerFirstJoinEvent event) {
 
 `%first_join%`, `%last_join%` and `/sc player` use `date-format` from `messages.yml`. The default is `dd/MM/yyyy`. It uses Java's [date pattern letters](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html#patterns), so `yyyy-MM-dd HH:mm` also works.
 
+## Economy
+
+If [Vault](https://www.spigotmc.org/resources/vault.34315/) and an economy plugin such as EssentialsX are installed, ShaCore hooks into them once the server has started. Without them, everything else still works and money requirements fail with the `economy-disabled` message.
+
+From a plugin, use `shaCore.getEconomy()`. From a module, use `getEconomy()`.
+
+```java
+EconomyService economy = getEconomy();
+if (economy.isEnabled() && economy.withdraw(player, 50)) {
+    player.sendMessage("Paid " + economy.format(50));
+}
+```
+
+| Method | Does |
+|---|---|
+| `isEnabled()` | `true` if an economy plugin was found |
+| `getBalance(player)`, `has(player, amount)` | Checks money |
+| `withdraw(player, amount)`, `deposit(player, amount)` | Takes or gives money, returning `true` if it worked |
+| `format(amount)` | Formats money the way your economy plugin does, such as `$1,000.00` |
+
 ## Utilities
 
 ### Cooldowns
@@ -617,6 +677,7 @@ dev.sha256.shaCore
 ├── command      command system, arguments and registration
 ├── config       base config classes
 ├── core         the core plugin's own classes and commands
+├── economy      Vault economy hook
 ├── menu         menu system, menu types and the menu registry
 │   ├── anvil    anvil text input and anvil sessions
 │   ├── config   menus loaded from YAML files

@@ -1,9 +1,11 @@
 package dev.sha256.shaCore.module;
 
+import dev.sha256.shaCore.ShaCore;
 import dev.sha256.shaCore.command.BaseCommand;
 import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.config.IConfig;
+import dev.sha256.shaCore.economy.EconomyService;
 import dev.sha256.shaCore.player.PlayerDataManager;
 import dev.sha256.shaCore.util.Placeholders;
 import org.bukkit.configuration.ConfigurationSection;
@@ -43,6 +45,10 @@ public abstract class Module implements IModule {
 
     protected ConfigurationSection getPlayerData(Player player) {
         return playerData.get(player).section("modules." + getName());
+    }
+
+    protected EconomyService getEconomy() {
+        return ((ShaCore) plugin).getEconomy();
     }
 
     protected PlayerDataManager getPlayerDataManager() {
