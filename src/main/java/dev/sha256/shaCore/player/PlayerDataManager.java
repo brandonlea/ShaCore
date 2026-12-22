@@ -21,8 +21,6 @@ import java.util.logging.Level;
 
 public class PlayerDataManager {
 
-    private static final long AUTOSAVE_TICKS = 20L * 60 * 5;
-
     private final JavaPlugin plugin;
     private final Map<UUID, PlayerData> loaded = new ConcurrentHashMap<>();
     private final Set<UUID> firstJoins = ConcurrentHashMap.newKeySet();
@@ -31,17 +29,23 @@ public class PlayerDataManager {
         thread.setDaemon(true);
         return thread;
     });
+    private final long autosaveTicks;
     private BukkitTask autosave;
 
     public PlayerDataManager(JavaPlugin plugin) {
+        this(plugin, 5);
+    }
+
+    public PlayerDataManager(JavaPlugin plugin, int autosaveMinutes) {
         this.plugin = plugin;
+        this.autosaveTicks = 20L * 60 * Math.max(1, autosaveMinutes);
     }
 
     public void start() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             loaded.put(player.getUniqueId(), read(player.getUniqueId(), player.getName()));
         }
-        autosave = Bukkit.getScheduler().runTaskTimer(plugin, this::saveAll, AUTOSAVE_TICKS, AUTOSAVE_TICKS);
+        autosave = Bukkit.getScheduler().runTaskTimer(plugin, this::saveAll, autosaveTicks, autosaveTicks);
     }
 
     public void shutdown() {

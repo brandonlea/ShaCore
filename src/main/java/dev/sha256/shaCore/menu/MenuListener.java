@@ -1,5 +1,8 @@
 package dev.sha256.shaCore.menu;
 
+import dev.sha256.shaCore.menu.event.MenuCloseEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -38,6 +41,9 @@ public class MenuListener implements Listener {
     public void onClose(InventoryCloseEvent e) {
         if (e.getInventory().getHolder() instanceof IMenu menu) {
             menu.onClose(e);
+            if (e.getPlayer() instanceof Player player) {
+                Bukkit.getPluginManager().callEvent(new MenuCloseEvent(player, menu, menu.getMenuName()));
+            }
         }
     }
 }

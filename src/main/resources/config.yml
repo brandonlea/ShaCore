@@ -1,0 +1,12 @@
+# ShaCore settings
+# Changes here need a server restart.
+
+player-data:
+  # How often everyone online is saved, in minutes. Players are also saved when they leave
+  # and when the server stops.
+  autosave-minutes: 5
+
+modules:
+  # Modules to skip at startup, by the name shown in /sc modules, such as Warps.
+  # Their jars and data stay in the modules folder.
+  disabled: []

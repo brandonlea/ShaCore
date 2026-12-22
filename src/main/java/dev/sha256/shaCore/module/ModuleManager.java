@@ -13,10 +13,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.jar.JarFile;
 import java.util.logging.Level;
 
@@ -35,6 +38,12 @@ public class ModuleManager {
     }
 
     public void loadAll(File folder) {
+        loadAll(folder, List.of());
+    }
+
+    public void loadAll(File folder, Collection<String> disabled) {
+        Set<String> skipped = new HashSet<>();
+        disabled.forEach(name -> skipped.add(name.toLowerCase(Locale.ROOT)));
         folder.mkdirs();
         File[] jars = folder.listFiles((dir, name) -> name.endsWith(".jar"));
         if (jars == null) {
@@ -42,7 +51,7 @@ public class ModuleManager {
         }
         for (File jar : jars) {
             try {
-                load(jar, folder);
+                load(jar, folder, skipped);
             } catch (ModuleLoadException e) {
                 plugin.getLogger().severe("Could not load module " + jar.getName() + ": " + e.getMessage());
             } catch (Exception e) {
@@ -51,10 +60,15 @@ public class ModuleManager {
         }
     }
 
-    private void load(File file, File folder) throws Exception {
+    private void load(File file, File folder, Set<String> skipped) throws Exception {
         ModuleDescription description;
         try (JarFile jar = new JarFile(file)) {
             description = ModuleDescription.read(jar);
+        }
+
+        if (skipped.contains(description.name().toLowerCase(Locale.ROOT))) {
+            plugin.getLogger().info("Skipped module " + description.name() + " because it's disabled in config.yml");
+            return;
         }
 
         String coreVersion = plugin.getDescription().getVersion();

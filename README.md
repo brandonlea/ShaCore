@@ -70,6 +70,7 @@ All permissions default to server operators.
 
 ```
 plugins/ShaCore/
+├── config.yml            settings, such as the autosave interval
 ├── messages.yml          every message and the chat prefix
 ├── menus/                one file per menu, built in game or by hand
 ├── players/              one <uuid>.yml per player
@@ -77,6 +78,19 @@ plugins/ShaCore/
     ├── Warps.jar         a module
     └── Warps/            that module's own data and configs
 ```
+
+### config.yml
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `player-data.autosave-minutes` | `5` | How often everyone online is saved |
+| `modules.disabled` | `[]` | Modules to skip at startup, by the name in `/sc modules`. Their jars and data stay where they are |
+
+Changes to `config.yml` need a restart.
+
+### messages.yml
+
+Messages are grouped by what they're for, with a comment explaining each group. Missing messages are added back with their default text on `/sc reload`, and messages you've changed are never overwritten.
 
 ## Building
 
@@ -214,6 +228,46 @@ runAsync(() -> database.save(stats));
 | `runAsync(task)`, `runAsyncLater(...)`, `runAsyncTimer(...)` | The same, off the main thread |
 
 Each returns a `BukkitTask`, so you can still cancel one yourself. There are 20 ticks in a second.
+
+### Configs and messages
+
+Ship a `config.yml` in `src/main/resources/` and turn on jar defaults. Any setting you add in a later version is then added to servers' existing files, without touching what they've changed:
+
+```java
+public final class WarpsConfig extends Config {
+
+    private int delay;
+
+    public WarpsConfig(Module module) {
+        super(module, "config.yml");
+    }
+
+    @Override
+    protected boolean useDefaultsFromJar() {
+        return true;
+    }
+
+    @Override
+    protected void loadValues() {
+        delay = getConfig().getInt("teleport.delay", 3);
+    }
+}
+```
+
+Leave it off for data files, such as a `warps.yml` of saved warps. Otherwise a warp you ship as an example comes back every time someone deletes it.
+
+`MessageFile` reads messages from a config, fills in `{placeholders}` and adds the prefix:
+
+```java
+MessageFile messages = new MessageFile(settings);
+messages.send(player, "teleported", "warp", warp.name());
+String title = messages.text("menu.title");
+List<String> lore = messages.lines("menu.lore", "world", warp.world());
+```
+
+`send` and `message` read from the `messages:` section and `send` adds `messages.prefix`. Use `new MessageFile(config, "")` for messages at the top of the file. `text` and `lines` read any path.
+
+These need `core-version: 1.2.0` in your `module.yml`.
 
 ### 4. Build and install
 
@@ -745,6 +799,43 @@ if (economy.isEnabled() && economy.withdraw(player, 50)) {
 | `withdraw(player, amount)`, `deposit(player, amount)` | Takes or gives money, returning `true` if it worked |
 | `format(amount)` | Formats money the way your economy plugin does, such as `$1,000.00` |
 
+## Events
+
+ShaCore fires Bukkit events, so other plugins and modules can react to menus without changing them. Listen to them like any Bukkit event.
+
+| Event | Fires | Cancelling it |
+|---|---|---|
+| `MenuOpenEvent` | Before any menu opens, including menus made in code | Stops the menu opening |
+| `MenuCloseEvent` | When a menu closes | |
+| `MenuClickEvent` | When a player clicks an item they can use in a menu from a file | Stops that item's actions |
+| `MenuActionEvent` | Before each action or requirement runs, such as `command:` or `pay:` | Skips it and every action after it |
+| `MenusLoadEvent` | After menus load at startup and on `/sc reload` | |
+| `ModuleEnableEvent` | After a module starts | |
+| `ModuleDisableEvent` | Before a module stops | |
+| `ShaCoreReloadEvent` | After `/sc reload` | |
+
+The menu events are in `dev.sha256.shaCore.menu.event`, the module events in `module.event`, and `ShaCoreReloadEvent` in `core.event`. All of them fire on the main thread.
+
+`getMenuName()` gives the menu's file name, such as `shop`. It's `null` for menus made in code, and for actions run with `runActions` without a menu name. `MenuOpenEvent.getMenu()` is `null` for anvil menus from files, which aren't inventories.
+
+```java
+@EventHandler
+public void onAction(MenuActionEvent event) {
+    if (event.getAction().equals("pay") && event.getPlayer().hasPermission("vip.discount")) {
+        double price = Double.parseDouble(event.getValue());
+        event.setValue(String.valueOf(price * 0.8));
+    }
+}
+
+@EventHandler
+public void onOpen(MenuOpenEvent event) {
+    if ("shop".equals(event.getMenuName()) && inCombat(event.getPlayer())) {
+        event.setCancelled(true);
+        event.getPlayer().sendMessage("You can't shop during a fight.");
+    }
+}
+```
+
 ## Utilities
 
 ### Cooldowns
@@ -782,15 +873,16 @@ String text = ColorUtil.color("&aGreen and &#ff7a1aorange");
 dev.sha256.shaCore
 ├── command      command system, arguments and registration
 ├── config       base config classes
-├── core         the core plugin's own classes and commands
+├── core         the core plugin's own classes, commands, config.yml and reload event
 ├── economy      Vault economy hook
 ├── item         the item editor and its edit methods
 ├── menu         menu system, menu types and the menu registry
 │   ├── anvil    anvil text input and anvil sessions
 │   ├── config   menus loaded from YAML files
-│   └── editor   the in-game chest and anvil editors
-├── message      messages.yml
-├── module       module loader and base Module class
+│   ├── editor   the in-game chest and anvil editors
+│   └── event    menu events
+├── message      messages.yml and MessageFile
+├── module       module loader, base Module class and module events
 ├── player       player data, its listener and events
 └── util         ItemBuilder, ColorUtil, ChatPrompt and Placeholders
 ```

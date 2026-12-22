@@ -3,25 +3,33 @@ package dev.sha256.shaCore.core;
 import dev.sha256.shaCore.config.Config;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.List;
+
 public class CoreConfig extends Config {
 
-    private String prefix;
+    private int autosaveMinutes;
+    private List<String> disabledModules = List.of();
 
     public CoreConfig(JavaPlugin plugin) {
         super(plugin, "config.yml");
     }
 
     @Override
-    protected void setDefaults() {
-        getConfig().addDefault("prefix", "&8[&a&lShaCore&8] ");
+    protected boolean useDefaultsFromJar() {
+        return true;
     }
 
     @Override
     protected void loadValues() {
-        prefix = getConfig().getString("prefix");
+        autosaveMinutes = Math.max(1, getConfig().getInt("player-data.autosave-minutes", 5));
+        disabledModules = List.copyOf(getConfig().getStringList("modules.disabled"));
     }
 
-    public String getPrefix() {
-        return prefix;
+    public int getAutosaveMinutes() {
+        return autosaveMinutes;
+    }
+
+    public List<String> getDisabledModules() {
+        return disabledModules;
     }
 }

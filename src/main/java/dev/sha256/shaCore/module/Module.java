@@ -6,8 +6,11 @@ import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.config.IConfig;
 import dev.sha256.shaCore.economy.EconomyService;
+import dev.sha256.shaCore.module.event.ModuleDisableEvent;
+import dev.sha256.shaCore.module.event.ModuleEnableEvent;
 import dev.sha256.shaCore.player.PlayerDataManager;
 import dev.sha256.shaCore.util.Placeholders;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -92,6 +95,7 @@ public abstract class Module implements IModule {
         try {
             onStart();
             enabled = true;
+            Bukkit.getPluginManager().callEvent(new ModuleEnableEvent(this));
         } catch (RuntimeException e) {
             cleanup();
             throw e;
@@ -105,6 +109,7 @@ public abstract class Module implements IModule {
         }
 
         try {
+            Bukkit.getPluginManager().callEvent(new ModuleDisableEvent(this));
             onStop();
         } finally {
             cleanup();

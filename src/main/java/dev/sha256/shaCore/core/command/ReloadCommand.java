@@ -1,8 +1,10 @@
 package dev.sha256.shaCore.core.command;
 
+import org.bukkit.Bukkit;
 import dev.sha256.shaCore.ShaCore;
 import dev.sha256.shaCore.command.BaseCommand;
 import dev.sha256.shaCore.command.CommandContext;
+import dev.sha256.shaCore.core.event.ShaCoreReloadEvent;
 
 public class ReloadCommand extends BaseCommand {
 
@@ -21,6 +23,7 @@ public class ReloadCommand extends BaseCommand {
         plugin.getConfigManager().reloadAll();
         plugin.getMenuRegistry().loadAll();
         plugin.getModules().reloadAll();
+        Bukkit.getPluginManager().callEvent(new ShaCoreReloadEvent(context.sender()));
         context.message("reloaded");
     }
 }

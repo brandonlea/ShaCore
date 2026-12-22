@@ -7,6 +7,9 @@ import dev.sha256.shaCore.menu.anvil.AnvilInput;
 import dev.sha256.shaCore.menu.config.ConfigMenu;
 import dev.sha256.shaCore.menu.config.MenuConfig;
 import dev.sha256.shaCore.menu.config.MenuItem;
+import dev.sha256.shaCore.menu.event.MenuActionEvent;
+import dev.sha256.shaCore.menu.event.MenuOpenEvent;
+import dev.sha256.shaCore.menu.event.MenusLoadEvent;
 import dev.sha256.shaCore.message.Messages;
 import dev.sha256.shaCore.util.ColorUtil;
 import dev.sha256.shaCore.util.Cooldowns;
@@ -89,6 +92,7 @@ public class MenuRegistry {
             register(file.getName().substring(0, file.getName().length() - 4));
         }
         syncCommands();
+        Bukkit.getPluginManager().callEvent(new MenusLoadEvent(Set.copyOf(menus.keySet())));
     }
 
     public void syncCommands() {
@@ -206,6 +210,11 @@ public class MenuRegistry {
         }
 
         if (config.getType() == GuiType.ANVIL) {
+            MenuOpenEvent event = new MenuOpenEvent(player, null, config.getName());
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return;
+            }
             new AnvilInput(plugin, player)
                     .title(Placeholders.apply(player, config.getTitle()))
                     .text(Placeholders.apply(player, config.getText()))
@@ -214,7 +223,7 @@ public class MenuRegistry {
                     .result(anvilItem(config, AnvilInput.RESULT_SLOT, player))
                     .onSubmit(input -> runActions(Placeholders.apply(player, config.getSubmitActions()).stream()
                             .map(action -> action.replace("{input}", input))
-                            .toList(), player))
+                            .toList(), player, config.getName()))
                     .open();
             return;
         }
@@ -277,23 +286,36 @@ public class MenuRegistry {
     }
 
     public void runActions(List<String> list, Player player) {
+        runActions(list, player, null);
+    }
+
+    public void runActions(List<String> list, Player player, String menuName) {
         if (list.isEmpty()) {
             return;
         }
-        Bukkit.getScheduler().runTask(plugin, () -> execute(list, 0, player));
+        Bukkit.getScheduler().runTask(plugin, () -> execute(list, 0, player, menuName));
     }
 
-    private void execute(List<String> list, int start, Player player) {
+    private void execute(List<String> list, int start, Player player, String menuName) {
         for (int i = start; i < list.size(); i++) {
             String action = list.get(i);
             String[] parts = action.split(":", 2);
             String name = parts[0].trim().toLowerCase(Locale.ROOT);
             String value = parts.length > 1 ? parts[1].trim() : "";
 
+            if (!name.equals("confirm")) {
+                MenuActionEvent event = new MenuActionEvent(player, menuName, name, value);
+                Bukkit.getPluginManager().callEvent(event);
+                if (event.isCancelled()) {
+                    return;
+                }
+                value = event.getValue() == null ? "" : event.getValue();
+            }
+
             if (name.equals("confirm")) {
                 int next = i + 1;
                 String title = value.isEmpty() ? messages.raw("menu-confirm-title") : ColorUtil.color(value);
-                new ConfirmMenu(plugin, title, player).onConfirm(() -> execute(list, next, player)).open();
+                new ConfirmMenu(plugin, title, player).onConfirm(() -> execute(list, next, player, menuName)).open();
                 return;
             }
 

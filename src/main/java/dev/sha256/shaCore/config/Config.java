@@ -8,6 +8,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.function.Function;
 import java.util.logging.Level;
@@ -41,6 +43,20 @@ public abstract class Config implements IConfig {
 
     protected void setDefaults() {}
 
+    protected boolean useDefaultsFromJar() {
+        return false;
+    }
+
+    private void loadDefaultsFromJar() {
+        try (InputStream in = resources.apply(path)) {
+            if (in != null) {
+                config.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            }
+        } catch (IOException e) {
+            logger.log(Level.WARNING, "Could not read the default " + path, e);
+        }
+    }
+
     @Override
     public void load() {
         if (!file.exists()) {
@@ -57,6 +73,9 @@ public abstract class Config implements IConfig {
         }
 
         config = YamlConfiguration.loadConfiguration(file);
+        if (useDefaultsFromJar()) {
+            loadDefaultsFromJar();
+        }
         setDefaults();
         config.options().copyDefaults(true);
         save();

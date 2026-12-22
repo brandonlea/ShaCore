@@ -1,5 +1,6 @@
 package dev.sha256.shaCore.menu;
 
+import dev.sha256.shaCore.menu.event.MenuOpenEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -42,6 +43,11 @@ public abstract class Menu implements IMenu {
 
     @Override
     public void open() {
+        MenuOpenEvent event = new MenuOpenEvent(player, this, getMenuName());
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
         update();
         player.openInventory(inventory);
     }

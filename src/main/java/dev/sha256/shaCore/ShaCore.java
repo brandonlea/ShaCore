@@ -3,6 +3,7 @@ package dev.sha256.shaCore;
 import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.core.Core;
+import dev.sha256.shaCore.core.CoreConfig;
 import dev.sha256.shaCore.core.command.ShaCoreCommand;
 import dev.sha256.shaCore.economy.EconomyManager;
 import dev.sha256.shaCore.economy.EconomyService;
@@ -23,6 +24,7 @@ import java.io.File;
 public final class ShaCore extends JavaPlugin {
 
     private Core core;
+    private CoreConfig coreConfig;
     private ConfigManager configManager;
     private Messages messages;
     private CommandManager commandManager;
@@ -38,6 +40,7 @@ public final class ShaCore extends JavaPlugin {
 
         core = new Core("ShaCore", 0.01, this);
         configManager = new ConfigManager();
+        coreConfig = configManager.register(new CoreConfig(this));
         messages = configManager.register(new Messages(this));
         commandManager = new CommandManager(this, messages);
         chatPrompt = new ChatPrompt(this, messages);
@@ -49,13 +52,13 @@ public final class ShaCore extends JavaPlugin {
 
         commandManager.register(new ShaCoreCommand(this));
 
-        playerData = new PlayerDataManager(this);
+        playerData = new PlayerDataManager(this, coreConfig.getAutosaveMinutes());
         playerData.start();
         PlayerPlaceholders.register(playerData, messages);
         getServer().getPluginManager().registerEvents(new PlayerDataListener(playerData, getLogger()), this);
 
         modules = new ModuleManager(this, commandManager, playerData);
-        modules.loadAll(new File(getDataFolder(), "modules"));
+        modules.loadAll(new File(getDataFolder(), "modules"), coreConfig.getDisabledModules());
 
         core.start();
 
@@ -77,6 +80,10 @@ public final class ShaCore extends JavaPlugin {
 
     public Core getCore() {
         return core;
+    }
+
+    public CoreConfig getCoreConfig() {
+        return coreConfig;
     }
 
     public ModuleManager getModules() {

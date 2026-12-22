@@ -1,0 +1,110 @@
+# ShaCore messages
+#
+# Colours: &a, &l and the rest, or hex colours such as &#ff7a1a.
+# Words in {curly brackets} are filled in by ShaCore. Move or remove them, but don't rename them.
+# Missing messages are added back with their default text on /sc reload.
+
+# ------------------------------------------------------------
+# General
+# Used by every command. {time} is in seconds.
+# ------------------------------------------------------------
+prefix: "&8[&a&lShaCore&8] &7"
+no-permission: "&cYou don't have permission to do that."
+player-only: "&cOnly players can use this command."
+cooldown: "&cPlease wait &e{time}s &cbefore using this again."
+usage: "&cUsage: &7{usage}"
+help-header: "&7Help for &a/{command}&7:"
+help-line: "&a{usage} &8- &7{description}"
+prompt-cancelled: "&7Cancelled."
+
+# ------------------------------------------------------------
+# Command arguments
+# Shown when someone types an argument wrong. {input} is what they typed.
+# ------------------------------------------------------------
+invalid-number: "&c'{input}' is not a valid number."
+number-too-small: "&cThe number must be at least {min}."
+number-too-large: "&cThe number must be at most {max}."
+invalid-boolean: "&c'{input}' must be true or false."
+player-not-found: "&cPlayer '{input}' is not online."
+world-not-found: "&cWorld '{input}' does not exist."
+invalid-choice: "&c'{input}' is not valid. Options: &7{choices}"
+
+# ------------------------------------------------------------
+# Admin commands
+# /sc reload, /sc modules and /sc debug.
+# ------------------------------------------------------------
+reloaded: "&aReloaded configs and modules."
+modules-header: "&7Loaded modules (&a{count}&7):"
+modules-line: "&8- {status}{name} &7v{version}"
+debug-header: "&7ShaCore &e{version} &7debug"
+
+# ------------------------------------------------------------
+# Menu commands
+# /sc menu create, edit, title, open, delete, list and command.
+# ------------------------------------------------------------
+menu-created: "&aCreated menu &e{menu}&a."
+anvil-created: "&aCreated anvil menu &e{menu}&a."
+menu-exists: "&cA menu called &e{menu} &calready exists."
+menu-invalid-name: "&cMenu names can only use a-z, 0-9, - and _ (up to 32 characters)."
+menu-saved: "&aSaved menu &e{menu}&a."
+menu-deleted: "&aDeleted menu &e{menu}&a."
+menu-title-set: "&aChanged the title of &e{menu}&a."
+menu-opened: "&aOpened &e{menu} &afor &e{player}&a."
+menu-list: "&7Menus (&a{count}&7): &a{menus}"
+menu-command-set: "&a/{command} &anow opens &e{menu}&a."
+menu-command-removed: "&e{menu} &ano longer has a command."
+menu-command-invalid: "&cCommands can only use a-z, 0-9, - and _ (up to 32 characters)."
+menu-command-used: "&c/{command} already opens &e{menu}&c."
+menu-command-taken: "&e/{command} &cis used by another plugin, so players need &e/{fallback}&c."
+
+# ------------------------------------------------------------
+# Menu editor
+# Shown while building menus in game.
+# ------------------------------------------------------------
+menu-editor-help: "&7Place items to build the menu. &eShift-right-click &7an item to set its actions, &eshift-left-click &7to set a permission. Close to save."
+anvil-editor-help: "&7Put items in the left and right slots, and click the result slot with an item to set the button. Type in the box to set the starting text. &eShift-right-click &7a slot to set the submit actions. Close to save."
+menu-action-prompt: "&7Type the actions for slot &e{slot}&7, separated by &e; &7(now: &e{action}&7). Start one with &e[left]&7, &e[right]&7, &e[shift-left] &7or &e[shift-right] &7for a single click type. Type &enone &7to remove them or &ecancel &7to go back."
+menu-action-invalid: "&cUnknown click type &e{input}&c. Use left, right, shift-left or shift-right."
+menu-action-set: "&aSlot &e{slot} &anow runs &e{action}&a."
+menu-permission-prompt: "&7Type the permission needed for slot &e{slot} &7(now: &e{permission}&7). Type &enone &7to remove it or &ecancel &7to go back."
+menu-permission-set: "&aSlot &e{slot} &anow needs &e{permission}&a."
+anvil-action-prompt: "&7Type the actions to run when the player submits, separated by &e; &7and using &e{input} &7for their text (now: &e{action}&7). Type &enone &7to remove them or &ecancel &7to stop."
+anvil-action-set: "&a{menu} now runs &e{action} &aon submit."
+
+# ------------------------------------------------------------
+# Menus
+# What players see when using menus.
+# ------------------------------------------------------------
+menu-locked: "&cYou don't have permission to use that."
+menu-locked-item: "&cLocked"
+menu-confirm-title: "&8Are you sure?"
+
+# ------------------------------------------------------------
+# Economy
+# Needs Vault and an economy plugin.
+# ------------------------------------------------------------
+not-enough-money: "&cYou need &e{price} &cbut only have &e{balance}&c."
+economy-disabled: "&cThe economy is not available right now."
+
+# ------------------------------------------------------------
+# Player data
+# /sc player, and the %first_join% and %last_join% placeholders. date-format uses Java date letters, such as dd/MM/yyyy or yyyy-MM-dd HH:mm.
+# ------------------------------------------------------------
+date-format: "dd/MM/yyyy"
+player-no-data: "&cNo saved data for &e{player}&c."
+player-info-header: "&7Player &e{player} &7({status}&7)"
+player-info-line: " &8- &7{key}: &f{value}"
+player-online: "&aonline"
+player-offline: "&coffline"
+
+# ------------------------------------------------------------
+# Item editor
+# /sc item and its commands.
+# ------------------------------------------------------------
+item-no-item: "&cHold an item in your main hand first."
+item-updated: "&aItem updated."
+item-no-lore-line: "&cThat item has no lore line &e{line}&c."
+item-name-prompt: "&7Type the new name. Use &e& &7colour codes, or type &ecancel &7to go back."
+item-lore-prompt: "&7Type the lore line to add. Use &e& &7colour codes, or type &ecancel &7to go back."
+item-editor-title: "&8Item editor"
+item-enchant-title: "&8Enchantments"

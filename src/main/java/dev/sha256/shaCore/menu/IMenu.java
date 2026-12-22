@@ -18,6 +18,10 @@ public interface IMenu extends InventoryHolder {
     default void onClose(InventoryCloseEvent event) {
     }
 
+    default String getMenuName() {
+        return null;
+    }
+
     default boolean cancelClicks() {
         return true;
     }

@@ -2,7 +2,9 @@ package dev.sha256.shaCore.menu.config;
 
 import dev.sha256.shaCore.menu.Menu;
 import dev.sha256.shaCore.menu.MenuRegistry;
+import dev.sha256.shaCore.menu.event.MenuClickEvent;
 import dev.sha256.shaCore.util.Placeholders;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -19,6 +21,11 @@ public class ConfigMenu extends Menu {
         super(Placeholders.apply(player, menuConfig.getTitle()), menuConfig.getType(), menuConfig.getRows(), player);
         this.registry = registry;
         this.menuConfig = menuConfig;
+    }
+
+    @Override
+    public String getMenuName() {
+        return menuConfig.getName();
     }
 
     @Override
@@ -60,11 +67,17 @@ public class ConfigMenu extends Menu {
             return;
         }
 
+        MenuClickEvent clickEvent = new MenuClickEvent(player, this, menuConfig.getName(), slot, event.getClick(), event.getCurrentItem());
+        Bukkit.getPluginManager().callEvent(clickEvent);
+        if (clickEvent.isCancelled()) {
+            return;
+        }
+
         List<String> actions = item.actions().forClick(ClickKind.of(event.getClick()));
         if (actions.isEmpty() || !registry.checkCooldown(player, menuConfig, item)) {
             return;
         }
-        registry.runActions(Placeholders.apply(player, actions), player);
+        registry.runActions(Placeholders.apply(player, actions), player, menuConfig.getName());
     }
 
     @Override
