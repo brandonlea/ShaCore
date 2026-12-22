@@ -56,6 +56,11 @@ public class CommandManager {
         queueRefresh();
     }
 
+    public boolean ownsName(BaseCommand command) {
+        Command bukkitCommand = registered.get(command);
+        return bukkitCommand != null && knownCommands.get(command.getName()) == bukkitCommand;
+    }
+
     public int getRegisteredCount() {
         return registered.size();
     }

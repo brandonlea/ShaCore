@@ -44,7 +44,7 @@ public final class ShaCore extends JavaPlugin {
         economy = new EconomyManager(getLogger());
         getServer().getScheduler().runTask(this, economy::hook);
         Placeholders.register("balance", player -> economy.format(economy.getBalance(player)));
-        menuRegistry = new MenuRegistry(this, configManager, messages, economy);
+        menuRegistry = new MenuRegistry(this, configManager, messages, economy, commandManager);
         menuRegistry.loadAll();
 
         commandManager.register(new ShaCoreCommand(this));

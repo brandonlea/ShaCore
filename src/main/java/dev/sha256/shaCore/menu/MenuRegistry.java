@@ -1,5 +1,6 @@
 package dev.sha256.shaCore.menu;
 
+import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.economy.EconomyService;
 import dev.sha256.shaCore.menu.anvil.AnvilInput;
@@ -19,6 +20,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -37,17 +39,21 @@ public class MenuRegistry {
     private final Map<String, MenuCondition> conditions = new HashMap<>();
     private final EconomyService economy;
     private final Cooldowns<String> cooldowns = new Cooldowns<>();
+    private final CommandManager commandManager;
+    private final List<MenuShortcutCommand> commands = new ArrayList<>();
 
-    public MenuRegistry(JavaPlugin plugin, ConfigManager configManager, Messages messages, EconomyService economy) {
+    public MenuRegistry(JavaPlugin plugin, ConfigManager configManager, Messages messages, EconomyService economy,
+                        CommandManager commandManager) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.messages = messages;
         this.economy = economy;
+        this.commandManager = commandManager;
 
         registerAction("close", (player, value) -> player.closeInventory());
         registerAction("command", (player, value) -> player.performCommand(value));
         registerAction("message", (player, value) -> player.sendMessage(ColorUtil.color(value)));
-        registerAction("open", (player, value) -> open(value, player));
+        registerAction("open", (player, value) -> openAsPlayer(value, player));
         registerAction("give-money", (player, value) -> {
             double amount = amount(value);
             if (amount >= 0) {
@@ -82,6 +88,63 @@ public class MenuRegistry {
         for (File file : files) {
             register(file.getName().substring(0, file.getName().length() - 4));
         }
+        syncCommands();
+    }
+
+    public void syncCommands() {
+        commands.forEach(commandManager::unregister);
+        commands.clear();
+
+        Map<String, String> used = new HashMap<>();
+        for (MenuConfig config : menus.values()) {
+            String name = config.getCommand();
+            if (name == null) {
+                continue;
+            }
+            String owner = used.get(name);
+            if (owner != null) {
+                plugin.getLogger().warning("Menu " + config.getName() + " cannot use /" + name + " because menu " + owner + " already does");
+                continue;
+            }
+
+            List<String> aliases = new ArrayList<>();
+            for (String alias : config.getAliases()) {
+                String aliasOwner = used.get(alias);
+                if (aliasOwner != null) {
+                    plugin.getLogger().warning("Menu " + config.getName() + " cannot use /" + alias + " because menu " + aliasOwner + " already does");
+                } else {
+                    aliases.add(alias);
+                }
+            }
+            used.put(name, config.getName());
+            aliases.forEach(alias -> used.put(alias, config.getName()));
+
+            MenuShortcutCommand command = new MenuShortcutCommand(this, config.getName(), name, aliases);
+            commandManager.register(command);
+            commands.add(command);
+            if (!commandManager.ownsName(command)) {
+                plugin.getLogger().warning("/" + name + " is already used by another plugin, so menu " + config.getName()
+                        + " opens with /" + plugin.getName().toLowerCase(Locale.ROOT) + ":" + name);
+            }
+        }
+    }
+
+    public String commandOwner(String command) {
+        for (MenuConfig config : menus.values()) {
+            if (command.equals(config.getCommand()) || config.getAliases().contains(command)) {
+                return config.getName();
+            }
+        }
+        return null;
+    }
+
+    public boolean ownsCommand(String menu) {
+        for (MenuShortcutCommand command : commands) {
+            if (command.getMenu().equalsIgnoreCase(menu)) {
+                return commandManager.ownsName(command);
+            }
+        }
+        return false;
     }
 
     public void register(String name) {
@@ -108,6 +171,9 @@ public class MenuRegistry {
         if (!config.getFile().delete()) {
             plugin.getLogger().warning("Could not delete " + config.getFile().getName());
         }
+        if (config.getCommand() != null) {
+            syncCommands();
+        }
     }
 
     public boolean exists(String name) {
@@ -120,6 +186,16 @@ public class MenuRegistry {
 
     public Set<String> getNames() {
         return Collections.unmodifiableSet(menus.keySet());
+    }
+
+    public boolean openAsPlayer(String name, Player player) {
+        MenuConfig config = get(name);
+        if (config != null && !config.canOpen(player)) {
+            messages.send(player, "menu-locked");
+            return false;
+        }
+        open(name, player);
+        return config != null;
     }
 
     public void open(String name, Player player) {

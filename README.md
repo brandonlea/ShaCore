@@ -10,7 +10,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 
 - **Modules.** Drop module jars into `plugins/ShaCore/modules/` and the core loads, starts and stops them. Listeners, commands and configs a module registers are cleaned up for it.
 - **Commands.** One class per command, with typed arguments, tab completion, subcommands, generated help, permissions, aliases, cooldowns and player-only commands.
-- **Menus.** Build menus in game with a drag-and-drop editor, or write them in YAML or Java. Chest, hopper, furnace, brewing and other layouts are supported, plus anvil menus for text input. Items can run several actions, react differently to each click type, need a permission and show placeholders. `PaginatedMenu` handles long lists. Each menu is its own file.
+- **Menus.** Build menus in game with a drag-and-drop editor, or write them in YAML or Java. Chest, hopper, furnace, brewing and other layouts are supported, plus anvil menus for text input. Items can run several actions, react differently to each click type, need a permission and show placeholders. Give a menu its own command, such as `/shop`, so players can open it. `PaginatedMenu` handles long lists. Each menu is its own file.
 - **Player data.** Every player gets their own file, loaded when they join and saved when they leave. Modules get their own section of it, with a first-join event and offline player loading.
 - **Economy.** Optional [Vault](https://www.spigotmc.org/resources/vault.34315/) support, with menu actions to charge, pay and check money, so menus can work as shops.
 - **Configs.** A base `Config` class that creates the file, copies defaults from the jar and reads values into fields. Works for the core, other plugins and modules.
@@ -44,6 +44,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | `/shacore menu create <name> <type> [rows]` | | `shacore.admin.menu.create` | Creates a menu and opens the editor |
 | `/shacore menu edit <name>` | | `shacore.admin.menu.edit` | Opens the editor for a menu |
 | `/shacore menu title <name> <title>` | | `shacore.admin.menu.edit` | Changes a menu's title |
+| `/shacore menu command <name> <command\|none>` | `/sc menu cmd` | `shacore.admin.menu.edit` | Sets the command players use to open a menu, or `none` to remove it |
 | `/shacore menu open <name> [player]` | | `shacore.admin.menu.open` | Opens a menu for you or another player |
 | `/shacore menu delete <name>` | | `shacore.admin.menu.delete` | Deletes a menu and its file |
 | `/shacore menu list` | | `shacore.admin.menu` | Lists every menu |
@@ -58,6 +59,8 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | Permission | Description |
 |---|---|
 | `shacore.cooldown.bypass` | Skips every command cooldown |
+
+Menu commands such as `/shop` need no ShaCore permission. A menu can set its own `permission:` instead, see [Opening menus with a command](#opening-menus-with-a-command).
 
 Each subcommand also needs the permissions of the commands above it, so `/sc menu create` needs `shacore.admin`, `shacore.admin.menu` and `shacore.admin.menu.create`.
 
@@ -270,6 +273,7 @@ You can build menus without touching a file. Each menu is saved to its own file 
 4. Shift-left-click an item to make it need a permission, such as `vip.kit`. Type `none` to remove it.
 5. Close the menu to save it.
 6. Try it with `/sc menu open shop`.
+7. Run `/sc menu command shop shop` so players can open it with `/shop`.
 
 To run different actions for different clicks, start an action with a click type in square brackets:
 
@@ -371,6 +375,30 @@ items:
 ```
 
 Open it from code with `menuRegistry.open("shop", player)`.
+
+### Opening menus with a command
+
+`/sc menu open` is for admins. To let players open a menu, add a `command` to the top of its file, next to `title`:
+
+```yaml
+title: "&8Shop"
+command: shop
+aliases: [store, market]
+permission: server.shop
+rows: 3
+```
+
+| Key | Effect |
+|---|---|
+| `command` | Registers a command that opens the menu, so `command: shop` gives `/shop`. Names can use `a-z`, `0-9`, `-` and `_` |
+| `aliases` | Other names for the same command. Only used when `command` is set |
+| `permission` | The permission a player needs to open the menu. Without it, everyone can open it. Players without it get the `menu-locked` message |
+
+You can also set the command in game with `/sc menu command shop shop`, and remove it with `/sc menu command shop none`. Commands update on `/sc reload` and when a menu is deleted. The editor keeps these keys when it saves.
+
+The menu's `permission` is also checked when another menu opens it with `open:<menu>`. `/sc menu open` and `menuRegistry.open(...)` skip it, so admins and other plugins can always open a menu.
+
+If another plugin already uses the command, ShaCore logs a warning and the menu opens with `/shacore:<command>` instead. Two menus can't share a command; the second one is skipped with a warning.
 
 | Action | Effect |
 |---|---|

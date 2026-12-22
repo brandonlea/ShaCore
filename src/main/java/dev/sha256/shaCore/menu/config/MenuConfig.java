@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.permissions.Permissible;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Collections;
@@ -29,6 +30,9 @@ public class MenuConfig extends Config {
     private int rows;
     private String text;
     private List<String> submitActions = List.of();
+    private String command;
+    private List<String> aliases = List.of();
+    private String permission;
     private final Map<Integer, MenuItem> items = new TreeMap<>();
     private final Map<Integer, String> keys = new HashMap<>();
 
@@ -44,6 +48,7 @@ public class MenuConfig extends Config {
         rows = Math.max(1, Math.min(6, getConfig().getInt("rows", 3)));
         text = getConfig().getString("text", "");
         submitActions = readList(getConfig(), ClickKind.ANY);
+        loadCommand();
 
         items.clear();
         keys.clear();
@@ -58,6 +63,23 @@ public class MenuConfig extends Config {
                 readMenuItem(key, s);
             }
         }
+    }
+
+    private void loadCommand() {
+        String rawCommand = getConfig().getString("command");
+        command = MenuCommandNames.normalize(rawCommand);
+        if (command == null && !MenuCommandNames.isNone(rawCommand)) {
+            getLogger().warning("Invalid command '" + rawCommand + "' in " + getFile().getName());
+        }
+
+        List<String> rawAliases = getConfig().isString("aliases")
+                ? List.of(getConfig().getString("aliases"))
+                : getConfig().getStringList("aliases");
+        for (String alias : MenuCommandNames.invalid(rawAliases)) {
+            getLogger().warning("Invalid alias '" + alias + "' in " + getFile().getName());
+        }
+        aliases = command == null ? List.of() : MenuCommandNames.aliases(command, rawAliases);
+        permission = MenuCommandNames.permission(getConfig().getString("permission"));
     }
 
     public static List<String> parseActions(String text) {
@@ -92,6 +114,14 @@ public class MenuConfig extends Config {
         getConfig().set("action", null);
         getConfig().set("actions", actions);
         submitActions = List.copyOf(actions);
+    }
+
+    public void setCommand(String command) {
+        getConfig().set("command", command);
+        if (command == null) {
+            getConfig().set("aliases", null);
+        }
+        loadCommand();
     }
 
     public void setContents(Map<Integer, ItemStack> contents) {
@@ -287,6 +317,22 @@ public class MenuConfig extends Config {
 
     public List<String> getSubmitActions() {
         return submitActions;
+    }
+
+    public String getCommand() {
+        return command;
+    }
+
+    public List<String> getAliases() {
+        return aliases;
+    }
+
+    public String getPermission() {
+        return permission;
+    }
+
+    public boolean canOpen(Permissible player) {
+        return permission == null || player.hasPermission(permission);
     }
 
     public Map<Integer, MenuItem> getItems() {

@@ -46,6 +46,11 @@ public class Messages extends Config {
         config.addDefault("menu-deleted", "&aDeleted menu &e{menu}&a.");
         config.addDefault("menu-title-set", "&aChanged the title of &e{menu}&a.");
         config.addDefault("menu-opened", "&aOpened &e{menu} &afor &e{player}&a.");
+        config.addDefault("menu-command-set", "&a/{command} &anow opens &e{menu}&a.");
+        config.addDefault("menu-command-removed", "&e{menu} &ano longer has a command.");
+        config.addDefault("menu-command-invalid", "&cCommands can only use a-z, 0-9, - and _ (up to 32 characters).");
+        config.addDefault("menu-command-used", "&c/{command} already opens &e{menu}&c.");
+        config.addDefault("menu-command-taken", "&e/{command} &cis used by another plugin, so players need &e/{fallback}&c.");
         config.addDefault("menu-list", "&7Menus (&a{count}&7): &a{menus}");
         config.addDefault("menu-action-prompt", "&7Type the actions for slot &e{slot}&7, separated by &e; &7(now: &e{action}&7). Start one with &e[left]&7, &e[right]&7, &e[shift-left] &7or &e[shift-right] &7for a single click type. Type &enone &7to remove them or &ecancel &7to go back.");
         config.addDefault("menu-action-invalid", "&cUnknown click type &e{input}&c. Use left, right, shift-left or shift-right.");
