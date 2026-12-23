@@ -3,8 +3,8 @@ package dev.sha256.shaCore.menu.requirement;
 import dev.sha256.shaCore.economy.EconomyService;
 import dev.sha256.shaCore.menu.MenuRegistry;
 import dev.sha256.shaCore.message.Messages;
+import dev.sha256.shaCore.util.Items;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import java.util.function.ToDoubleFunction;
 import java.util.logging.Logger;
@@ -124,7 +124,7 @@ public final class BuiltInRequirements {
 
         private ItemAmount item(String value) {
             ItemAmount item = ItemAmount.parse(value);
-            if (item == null || item.material().isAir() || !item.material().isItem()) {
+            if (item == null || !Items.isGiveable(item.material())) {
                 logger.warning("Invalid item in menu requirement: " + value);
                 return null;
             }
@@ -134,7 +134,7 @@ public final class BuiltInRequirements {
         @Override
         public boolean check(Player player, String value) {
             ItemAmount item = item(value);
-            return item != null && player.getInventory().containsAtLeast(new ItemStack(item.material()), item.amount());
+            return item != null && Items.count(player, item.material()) >= item.amount();
         }
 
         @Override
@@ -146,12 +146,7 @@ public final class BuiltInRequirements {
                 return false;
             }
             ItemAmount item = item(value);
-            int left = item.amount();
-            while (left > 0) {
-                int amount = Math.min(left, item.material().getMaxStackSize());
-                player.getInventory().removeItem(new ItemStack(item.material(), amount));
-                left -= amount;
-            }
+            Items.take(player, item.material(), item.amount());
             return true;
         }
 

@@ -3,10 +3,12 @@ package dev.sha256.shaCore.region;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.core.CoreConfig;
 import dev.sha256.shaCore.menu.MenuRegistry;
+import dev.sha256.shaCore.player.PlayerDataManager;
 import dev.sha256.shaCore.region.event.RegionEnterEvent;
 import dev.sha256.shaCore.region.event.RegionLeaveEvent;
 import dev.sha256.shaCore.util.Placeholders;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -28,16 +30,19 @@ public class RegionManager {
     private final MenuRegistry menus;
     private final RegionStorage storage;
     private final RegionSelections selections;
+    private final RegionCooldowns cooldowns;
     private final RegionDisplay display;
     private final Map<UUID, Map<String, Region>> inside = new HashMap<>();
 
-    public RegionManager(JavaPlugin plugin, ConfigManager configManager, CoreConfig config, MenuRegistry menus) {
+    public RegionManager(JavaPlugin plugin, ConfigManager configManager, CoreConfig config, MenuRegistry menus,
+                         PlayerDataManager playerData) {
         this.plugin = plugin;
         this.config = config;
         this.menus = menus;
         this.storage = configManager.register(new RegionStorage(plugin));
         this.selections = new RegionSelections(plugin);
-        this.display = new RegionDisplay(config, selections);
+        this.cooldowns = new RegionCooldowns(playerData);
+        this.display = new RegionDisplay(this::outlineColor, selections);
     }
 
     public void start() {
@@ -95,7 +100,39 @@ public class RegionManager {
     }
 
     private void runActions(Player player, Region region, RegionTrigger trigger) {
-        menus.runActions(Placeholders.apply(player, getActions(region.name(), trigger)), player);
+        List<String> actions = getActions(region.name(), trigger);
+        if (!actions.isEmpty() && cooldowns.tryStart(player, region, trigger, getCooldown(region.name()))) {
+            menus.runActions(Placeholders.apply(player, actions), player);
+        }
+    }
+
+    public long getCooldown(String name) {
+        return storage.setting(name, "cooldown") instanceof Number seconds ? Math.max(0, seconds.longValue()) : 0;
+    }
+
+    public void setCooldown(String name, long seconds) {
+        storage.setSetting(name, "cooldown", seconds <= 0 ? null : seconds);
+    }
+
+    public String getColor(String name) {
+        return storage.setting(name, "color") instanceof String hex && RegionColor.parse(hex) != null ? hex : null;
+    }
+
+    public void setColor(String name, String hex) {
+        storage.setSetting(name, "color", hex);
+    }
+
+    private Color outlineColor(Region region) {
+        Color color = RegionColor.parse(getColor(region.name()));
+        return color == null ? config.getRegionColor() : color;
+    }
+
+    public boolean isOutlineShown(String name) {
+        return storage.setting(name, "show-on-enter") instanceof Boolean shown ? shown : config.isRegionShownOnEnter();
+    }
+
+    public void setOutlineShown(String name, boolean shown) {
+        storage.setSetting(name, "show-on-enter", shown);
     }
 
     public void show(Player player, Region region, int seconds) {
@@ -133,7 +170,7 @@ public class RegionManager {
             if (!before.containsKey(name)) {
                 Bukkit.getPluginManager().callEvent(new RegionEnterEvent(player, region));
                 runActions(player, region, RegionTrigger.ENTER);
-                if (config.isRegionShownOnEnter()) {
+                if (isOutlineShown(region.name())) {
                     display.show(player, region, config.getRegionShowSeconds());
                 }
             }

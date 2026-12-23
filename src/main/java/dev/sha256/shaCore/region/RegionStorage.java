@@ -78,19 +78,28 @@ class RegionStorage extends Config {
 
     List<String> actions(String name, RegionTrigger trigger) {
         Region region = regions.get(name);
-        return region == null ? List.of() : getConfig().getStringList(path(region, trigger));
+        return region == null ? List.of() : getConfig().getStringList(path(region, trigger.key()));
     }
 
     void setActions(String name, RegionTrigger trigger, List<String> actions) {
+        setSetting(name, trigger.key(), actions.isEmpty() ? null : List.copyOf(actions));
+    }
+
+    Object setting(String name, String key) {
+        Region region = regions.get(name);
+        return region == null ? null : getConfig().get(path(region, key));
+    }
+
+    void setSetting(String name, String key, Object value) {
         Region region = regions.get(name);
         if (region != null) {
-            getConfig().set(path(region, trigger), actions.isEmpty() ? null : List.copyOf(actions));
+            getConfig().set(path(region, key), value);
             save();
         }
     }
 
-    private static String path(Region region, RegionTrigger trigger) {
-        return ROOT + "." + region.name() + "." + trigger.key();
+    private static String path(Region region, String key) {
+        return ROOT + "." + region.name() + "." + key;
     }
 
     Region get(String name) {

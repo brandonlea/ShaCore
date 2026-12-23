@@ -3,6 +3,7 @@ package dev.sha256.shaCore.menu;
 import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.economy.EconomyService;
+import dev.sha256.shaCore.menu.action.BuiltInActions;
 import dev.sha256.shaCore.menu.anvil.AnvilInput;
 import dev.sha256.shaCore.menu.config.ConfigMenu;
 import dev.sha256.shaCore.menu.config.MenuConfig;
@@ -58,9 +59,7 @@ public class MenuRegistry {
         this.economy = economy;
         this.commandManager = commandManager;
 
-        registerAction("close", (player, value) -> player.closeInventory());
-        registerAction("command", (player, value) -> player.performCommand(value));
-        registerAction("message", (player, value) -> player.sendMessage(ColorUtil.color(value)));
+        new BuiltInActions(messages, economy, plugin.getLogger()).register(this);
         registerAction("open", (player, value) -> openAsPlayer(value, player));
         registerAction("give-money", (player, value) -> {
             double amount = amount(value);

@@ -5,13 +5,16 @@ import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandMap;
+import org.bukkit.command.PluginIdentifiableCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
@@ -23,6 +26,7 @@ public class CommandManager {
     private final CommandMap commandMap;
     private final Map<String, Command> knownCommands;
     private final Map<BaseCommand, Command> registered = new HashMap<>();
+    private final Map<BaseCommand, String> owners = new HashMap<>();
     private boolean refreshQueued;
 
     public CommandManager(JavaPlugin plugin, Messages messages) {
@@ -43,11 +47,13 @@ public class CommandManager {
         Command bukkitCommand = new RegisteredCommand(command, messages);
         commandMap.register(owner.toLowerCase(Locale.ROOT), bukkitCommand);
         registered.put(command, bukkitCommand);
+        owners.put(command, owner);
         queueRefresh();
     }
 
     public void unregister(BaseCommand command) {
         Command bukkitCommand = registered.remove(command);
+        owners.remove(command);
         if (bukkitCommand == null) {
             return;
         }
@@ -59,6 +65,19 @@ public class CommandManager {
     public boolean ownsName(BaseCommand command) {
         Command bukkitCommand = registered.get(command);
         return bukkitCommand != null && knownCommands.get(command.getName()) == bukkitCommand;
+    }
+
+    public List<CommandClash> findModuleClashes() {
+        List<CommandClash> clashes = new ArrayList<>();
+        owners.forEach((command, owner) -> {
+            Command other = knownCommands.get(command.getName());
+            if (!owner.equals(plugin.getName()) && other != null && !ownsName(command)) {
+                clashes.add(new CommandClash(command.getName(), owner,
+                        other instanceof PluginIdentifiableCommand known ? known.getPlugin().getName() : null));
+            }
+        });
+        clashes.sort(Comparator.comparing(CommandClash::command));
+        return clashes;
     }
 
     public int getRegisteredCount() {

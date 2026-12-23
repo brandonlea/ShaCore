@@ -1,6 +1,5 @@
 package dev.sha256.shaCore.region;
 
-import dev.sha256.shaCore.core.CoreConfig;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -10,18 +9,19 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 class RegionDisplay {
 
     private static final Color SELECTION = Color.YELLOW;
     private static final float SIZE = 0.8f;
 
-    private final CoreConfig config;
+    private final Function<Region, Color> colors;
     private final RegionSelections selections;
     private final Map<UUID, Map<Region, Long>> shown = new HashMap<>();
 
-    RegionDisplay(CoreConfig config, RegionSelections selections) {
-        this.config = config;
+    RegionDisplay(Function<Region, Color> colors, RegionSelections selections) {
+        this.colors = colors;
         this.selections = selections;
     }
 
@@ -54,7 +54,7 @@ class RegionDisplay {
             shown.remove(player.getUniqueId());
             return;
         }
-        regions.keySet().forEach(region -> draw(player, region, config.getRegionColor()));
+        regions.keySet().forEach(region -> draw(player, region, colors.apply(region)));
     }
 
     private static void draw(Player player, Region region, Color color) {

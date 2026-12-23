@@ -97,6 +97,8 @@ requirement-item: "{amount} {item}"
 # ------------------------------------------------------------
 not-enough-money: "&cYou need &e{price} &cbut only have &e{balance}&c."
 economy-disabled: "&cThe economy is not available right now."
+sell-done: "&aSold &e{amount} {item} &afor &e{price}&a."
+sell-none: "&cYou have no &e{item} &cto sell."
 
 # ------------------------------------------------------------
 # Player data
@@ -140,3 +142,9 @@ region-hidden: "&7Outlines hidden."
 region-not-inside: "&cYou're not in a region. Add a name to show one from anywhere in its world."
 region-list: "&7Regions (&e{count}&7): &f{regions}"
 region-actions: "&7When players {trigger} &e{region}&7: &f{actions}"
+region-editor-title: "&8Region: {region}"
+region-list-title: "&8Regions"
+region-delete-title: "&8Delete {region}?"
+region-actions-prompt: "&7Type the actions for when players {trigger}, separated by &e; &7(now: &e{actions}&7). Type &enone &7to remove them or &ecancel &7to go back."
+region-cooldown-prompt: "&7Type how long before it can run again for the same player, such as &e30s&7, &e5m &7or &e1d&7. Type &ecancel &7to go back."
+region-cooldown-invalid: "&e{input} &cisn't a time. Use something like &e30s&c, &e5m &cor &e1d&c."

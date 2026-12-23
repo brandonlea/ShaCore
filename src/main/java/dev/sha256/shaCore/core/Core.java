@@ -111,7 +111,7 @@ public class Core {
     }
 
     private void loadRegions() {
-        regions = new RegionManager(plugin, configManager, config, menuRegistry);
+        regions = new RegionManager(plugin, configManager, config, menuRegistry, playerData);
     }
 
     private void loadModules() {

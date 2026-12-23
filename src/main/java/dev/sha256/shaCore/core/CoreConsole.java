@@ -27,6 +27,8 @@ class CoreConsole {
         row("Economy", status(core.getEconomy().isEnabled()));
         row("Placeholders", status(Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")));
         print(LINE);
+        core.getCommandManager().findModuleClashes()
+                .forEach(clash -> core.getPlugin().getLogger().warning(clash.describe()));
     }
 
     void showStopped() {

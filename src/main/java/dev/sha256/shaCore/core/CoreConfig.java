@@ -1,6 +1,7 @@
 package dev.sha256.shaCore.core;
 
 import dev.sha256.shaCore.config.Config;
+import dev.sha256.shaCore.region.RegionColor;
 import org.bukkit.Color;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -35,8 +36,9 @@ public class CoreConfig extends Config {
     }
 
     private Color readColor(String text) {
-        if (text != null && text.matches("#?[0-9a-fA-F]{6}")) {
-            return Color.fromRGB(Integer.parseInt(text.replace("#", ""), 16));
+        Color color = RegionColor.parse(text);
+        if (color != null) {
+            return color;
         }
         getLogger().warning("regions.color in config.yml should be a hex colour such as #55ff55");
         return DEFAULT_REGION_COLOR;
