@@ -117,7 +117,7 @@ public final class ItemEdits {
 
     public static List<Enchantment> enchantments() {
         return StreamSupport.stream(Registry.ENCHANTMENT.spliterator(), false)
-                .sorted(Comparator.comparing(enchantment -> enchantment.getKeyOrThrow().getKey()))
+                .sorted(Comparator.comparing(enchantment -> enchantment.getKey().getKey()))
                 .toList();
     }
 
@@ -127,7 +127,7 @@ public final class ItemEdits {
     }
 
     public static String enchantmentId(Enchantment enchantment) {
-        return enchantment.getKeyOrThrow().getKey();
+        return enchantment.getKey().getKey();
     }
 
     public static String prettyName(String id) {

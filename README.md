@@ -29,7 +29,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 
 ## Installation
 
-1. Download `shacore-1.3.0.jar`, or build it yourself (see [Building](#building)).
+1. Download `shacore-1.3.1.jar`, or build it yourself (see [Building](#building)).
 2. Put it in your server's `plugins` folder.
 3. Start the server. ShaCore creates `plugins/ShaCore/` with `messages.yml` and a `modules` folder.
 4. Add any module jars to `plugins/ShaCore/modules/` and restart.
@@ -115,7 +115,7 @@ ShaCore uses Maven.
 mvn package
 ```
 
-The plugin jar is created at `target/shacore-1.3.0.jar`. This also runs the unit tests in `src/test/java`. Run them on their own with `mvn test`.
+The plugin jar is created at `target/shacore-1.3.1.jar`. This also runs the unit tests in `src/test/java`. Run them on their own with `mvn test`.
 
 Every push to `main` is also built on GitHub, where the tests run and the jar can be downloaded from the run's **Artifacts**. Pushing a tag such as `v1.0.0` publishes a GitHub release with the jar attached:
 
@@ -176,7 +176,7 @@ To build against your own local copy of ShaCore instead, run `mvn install` in th
 <dependency>
     <groupId>dev.sha256</groupId>
     <artifactId>shacore</artifactId>
-    <version>1.3.0</version>
+    <version>1.3.1</version>
     <scope>provided</scope>
 </dependency>
 ```
