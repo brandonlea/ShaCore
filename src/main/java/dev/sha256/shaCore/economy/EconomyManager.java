@@ -16,7 +16,6 @@ public class EconomyManager implements EconomyService {
 
     public void hook() {
         if (!Bukkit.getPluginManager().isPluginEnabled("Vault")) {
-            logger.info("Vault not found, economy features are off");
             delegate = new NoEconomy();
             return;
         }

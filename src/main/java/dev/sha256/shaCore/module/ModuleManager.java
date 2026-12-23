@@ -102,7 +102,6 @@ public class ModuleManager {
 
         Module module = modules.get(key);
         run(module, "start", module::enable);
-        plugin.getLogger().info("Loaded module " + description.name() + " v" + description.version());
     }
 
     public void disableAll() {

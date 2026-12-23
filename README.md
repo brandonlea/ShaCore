@@ -13,6 +13,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 - **Menus.** Build menus in game with a drag-and-drop editor, or write them in YAML or Java. Chest, hopper, furnace, brewing and other layouts are supported, plus anvil menus for text input. Items can run several actions, react differently to each click type, need a permission and show placeholders. Give a menu its own command, such as `/shop`, so players can open it. `PaginatedMenu` handles long lists. Each menu is its own file.
 - **Player data.** Every player gets their own file, loaded when they join and saved when they leave. Modules get their own section of it, with a first-join event and offline player loading.
 - **Economy.** Optional [Vault](https://www.spigotmc.org/resources/vault.34315/) support, with menu actions to charge, pay and check money, so menus can work as shops.
+- **Regions.** Mark out areas with a wand, see their outline in game, and react when players walk in or out.
 - **Configs.** A base `Config` class that creates the file, copies defaults from the jar and reads values into fields. Works for the core, other plugins and modules.
 - **Messages.** Every message lives in an editable `messages.yml`, with `&` colour codes and `&#RRGGBB` hex colours.
 - **Utilities.** `ItemBuilder` for building items in one chain, `ColorUtil` for colouring text, and `Placeholders` for `%player%`-style text with [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) support.
@@ -45,6 +46,7 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | `/shacore menu edit <name>` | | `shacore.admin.menu.edit` | Opens the editor for a menu |
 | `/shacore menu title <name> <title>` | | `shacore.admin.menu.edit` | Changes a menu's title |
 | `/shacore menu command <name> <command\|none>` | `/sc menu cmd` | `shacore.admin.menu.edit` | Sets the command players use to open a menu, or `none` to remove it |
+| `/shacore menu require <name> [requirements\|none]` | | `shacore.admin.menu.edit` | Sets what players need to open a menu, or shows it |
 | `/shacore menu open <name> [player]` | | `shacore.admin.menu.open` | Opens a menu for you or another player |
 | `/shacore menu delete <name>` | | `shacore.admin.menu.delete` | Deletes a menu and its file |
 | `/shacore menu list` | | `shacore.admin.menu` | Lists every menu |
@@ -54,6 +56,14 @@ A lightweight core plugin for Spigot servers. ShaCore gives your plugins and mod
 | `/shacore item lore <add\|set\|remove\|clear>` | | `shacore.admin.item` | Edits the held item's lore |
 | `/shacore item enchant <enchantment> <level>` | | `shacore.admin.item` | Sets an enchantment, `0` removes it |
 | `/shacore item glow`, `/shacore item unbreakable` | | `shacore.admin.item` | Toggles the glow or unbreakable |
+| `/shacore region wand` | `/sc rg` | `shacore.admin.region` | Gives the wand: left click for corner 1, right click for corner 2 |
+| `/shacore region create <name> [selected\|full]` | | `shacore.admin.region.create` | Saves your selection. `full` stretches it from the bottom of the world to the top |
+| `/shacore region enter <name> [actions\|none]` | | `shacore.admin.region.actions` | Sets what happens when players walk in, or shows it |
+| `/shacore region leave <name> [actions\|none]` | | `shacore.admin.region.actions` | The same for when they walk out |
+| `/shacore region show [name] [seconds]` | | `shacore.admin.region` | Shows a region's outline, or the one you're in |
+| `/shacore region hide` | | `shacore.admin.region` | Hides the outlines you can see |
+| `/shacore region delete <name>` | | `shacore.admin.region.delete` | Deletes a region |
+| `/shacore region list` | | `shacore.admin.region` | Lists every region |
 | `/shacore debug` | | `shacore.admin.debug` | Shows modules, commands, menus, loaded player data, hooks, memory and versions |
 
 | Permission | Description |
@@ -72,6 +82,7 @@ All permissions default to server operators.
 plugins/ShaCore/
 ├── config.yml            settings, such as the autosave interval
 ├── messages.yml          every message and the chat prefix
+├── regions.yml           saved regions
 ├── menus/                one file per menu, built in game or by hand
 ├── players/              one <uuid>.yml per player
 └── modules/
@@ -85,8 +96,11 @@ plugins/ShaCore/
 |---|---|---|
 | `player-data.autosave-minutes` | `5` | How often everyone online is saved |
 | `modules.disabled` | `[]` | Modules to skip at startup, by the name in `/sc modules`. Their jars and data stay where they are |
+| `regions.show-on-enter` | `true` | Shows a region's outline to players who walk into it |
+| `regions.show-seconds` | `10` | How long that outline stays |
+| `regions.color` | `#55ff55` | The outline's colour |
 
-Changes to `config.yml` need a restart.
+The `regions` settings change on `/sc reload`. The others need a restart.
 
 ### messages.yml
 
@@ -450,7 +464,20 @@ rows: 3
 
 You can also set the command in game with `/sc menu command shop shop`, and remove it with `/sc menu command shop none`. Commands update on `/sc reload` and when a menu is deleted. The editor keeps these keys when it saves.
 
-The menu's `permission` is also checked when another menu opens it with `open:<menu>`. `/sc menu open` and `menuRegistry.open(...)` skip it, so admins and other plugins can always open a menu.
+### Requirements to open a menu
+
+`requirements` at the top of a menu's file are checked before it opens. If one fails, the player gets its message and the menu stays shut:
+
+```yaml
+title: "&8Buy a diamond sword"
+requirements:
+  - "has-permission:shop.weapons"
+  - "has-money:100"
+```
+
+Or set them in game with `/sc menu require buy-sword has-permission:shop.weapons; has-money:100`. See [Requirements](#requirements) for the full list. `pay:` works too, and charges the player every time they open the menu.
+
+The menu's `permission` and `requirements` are also checked when another menu opens it with `open:<menu>`. `/sc menu open` and `menuRegistry.open(...)` skip them, so admins and other plugins can always open a menu.
 
 If another plugin already uses the command, ShaCore logs a warning and the menu opens with `/shacore:<command>` instead. Two menus can't share a command; the second one is skipped with a warning.
 
@@ -522,42 +549,82 @@ The locked pane's name and the "no permission" message are in `messages.yml` as 
 
 ### Requirements
 
-Requirements go in the action list like actions. If one fails, the player gets a message and the actions after it don't run.
+Give an item `requirements` to lock it until the player has a rank, a level, money or items. All of them must pass before its actions run:
+
+```yaml
+  mine-b:
+    slot: 12
+    material: IRON_PICKAXE
+    name: "&fMine B"
+    lore:
+      - "&7You need:"
+      - "{requirements}"
+    requirements:
+      - "has-permission:rank.miner | Miner rank"
+      - "check:%mine_level% >= 10 | Mine level 10"
+      - "pay:500"
+    deny:
+      - "message:&cMine B is still locked."
+    actions:
+      - "command:warp mine-b"
+```
 
 | Requirement | Passes if |
 |---|---|
 | `has-permission:<permission>` | The player has the permission |
-| `has-money:<amount>` | The player has at least that much money |
-| `pay:<amount>` | The player can afford it. The money is taken straight away |
+| `has-money:<amount>` | They have at least that much money |
+| `pay:<amount>` | They can afford it. The money is taken |
+| `has-level:<level>` | They have at least that many XP levels |
+| `has-item:<material> [amount]` | They're carrying the items, such as `has-item:DIAMOND 2` |
+| `take-item:<material> [amount]` | They're carrying the items. The items are taken |
+| `check:<value> <operator> <value>` | The comparison is true. Use it with placeholders, and `>=`, `<=`, `>`, `<`, `=` or `!=` |
 
-A shop item that charges first, then gives the item:
+- **Labels:** text after ` | ` is what players see instead of the requirement itself.
+- **`{requirements}`** in the lore becomes one line for each requirement, with a tick or a cross.
+- **`deny`** actions run when a requirement fails. Without them, the player is told the first thing they're missing.
+- **`locked`** items are also shown while a requirement is missing, as in [Permissions](#permissions).
+- Money and items are only taken once every requirement passes. They're taken before the actions run, so with `confirm`, use `has-money` here and put `pay` after `confirm` in the actions.
+- `has-item` and `take-item` only count plain items, not renamed or enchanted ones.
+
+In the menu editor, press Q on an item to set its requirements, or Ctrl+Q to set its deny actions.
+
+Requirements also work inside an action list, without labels. If one fails, the actions after it don't run:
 
 ```yaml
-  sword:
-    slot: 11
-    material: DIAMOND_SWORD
-    name: "&bDiamond Sword"
-    lore:
-      - "&7Price: &f$100"
-      - "&7Balance: &f%balance%"
     actions:
       - "confirm:&8Buy for $100?"
       - "pay:100"
-      - "command:minecraft:give %player% diamond_sword"
       - "message:&aBought a diamond sword!"
 ```
 
-`command:` runs as the player, so to give items use a command the player is allowed to run. Plugins and modules can add their own requirements:
+`command:` runs as the player, so to give items use a command the player is allowed to run.
+
+Modules can add their own requirements with `registerRequirement`, and they're removed when the module stops. Implement `MenuRequirement` so ticks, crosses and locked items work too:
 
 ```java
-menuRegistry.registerCondition("level", (player, value) -> player.getLevel() >= Integer.parseInt(value));
+registerRequirement("mine-level", new MenuRequirement() {
+    @Override
+    public boolean check(Player player, String value) {
+        return mines.getLevel(player) >= Integer.parseInt(value);
+    }
+
+    @Override
+    public String describe(Player player, String value) {
+        return "Mine level " + value;
+    }
+
+    @Override
+    public void deny(Player player, String value) {
+        player.sendMessage("You need mine level " + value + ".");
+    }
+});
 ```
 
-The money messages are `not-enough-money` and `economy-disabled` in `messages.yml`.
+Plugins can use `menuRegistry.registerCondition(...)` instead. The messages are the `requirement-` ones, `not-enough-money` and `economy-disabled` in `messages.yml`.
 
 ### Confirming and cooldowns
 
-Put `confirm` before actions that shouldn't happen by accident. Everything after it waits for the player to click Confirm, and closing the menu or clicking Cancel stops them.
+Put `confirm` before actions that shouldn't happen by accident. Empty slots are filled with blank black glass. Everything after it waits for the player to click Confirm, and closing the menu or clicking Cancel stops them.
 
 ```yaml
   reset:
@@ -799,6 +866,53 @@ if (economy.isEnabled() && economy.withdraw(player, 50)) {
 | `withdraw(player, amount)`, `deposit(player, amount)` | Takes or gives money, returning `true` if it worked |
 | `format(amount)` | Formats money the way your economy plugin does, such as `$1,000.00` |
 
+## Regions
+
+A region is a named box in a world. Regions don't protect blocks by themselves: they tell plugins and modules where players are.
+
+1. Run `/sc region wand`, then left click one corner and right click the other. A yellow outline shows your selection while you hold the wand.
+2. Run `/sc region create spawn`, or `/sc region create spawn full` to cover every height.
+
+### Making things happen
+
+Regions run the same actions and requirements as menus. Set them in game, separated by `;`:
+
+```
+/sc region enter market message:&aWelcome to the market!; open:shop
+/sc region leave market message:&7Come back soon.
+```
+
+Or in `regions.yml`, then run `/sc reload`:
+
+```yaml
+regions:
+  vip-portal:
+    world: world
+    min: [0, 60, 0]
+    max: [2, 63, 1]
+    enter:
+      - "has-permission:portal.vip"
+      - "pay:100"
+      - "command:warp vip"
+```
+
+A requirement that fails stops the rest. Enter actions also run when someone joins, respawns or teleports into the region. Leave actions don't run when a player quits.
+
+### Outlines and code
+
+Outlines are only drawn within 24 blocks of the player, and only they can see them. As well as the edges of the box, a line follows the border at the player's own height, so the edge of a tall region is visible from the ground.
+
+From code, use `getRegions()` in a module, or `ShaCore.get().getRegions()` in a plugin:
+
+```java
+Region region = Region.between("arena", firstBlock, secondBlock);
+getRegions().save(region);
+getRegions().show(player, region, 15);
+boolean inArena = region.contains(player.getLocation());
+```
+
+`RegionEnterEvent` and `RegionLeaveEvent`, in `dev.sha256.shaCore.region.event`, fire when players walk, ride, teleport, respawn, join or quit. They can't be cancelled.
+
 ## Events
 
 ShaCore fires Bukkit events, so other plugins and modules can react to menus without changing them. Listen to them like any Bukkit event.
@@ -884,6 +998,7 @@ dev.sha256.shaCore
 ├── message      messages.yml and MessageFile
 ├── module       module loader, base Module class and module events
 ├── player       player data, its listener and events
+├── region       regions, their outlines and events
 └── util         ItemBuilder, ColorUtil, ChatPrompt and Placeholders
 ```
 

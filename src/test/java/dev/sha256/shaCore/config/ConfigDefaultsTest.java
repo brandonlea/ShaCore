@@ -76,7 +76,7 @@ class ConfigDefaultsTest {
             assertTrue(saved.contains(heading), heading + " was lost:\n" + saved);
         }
         assertEquals(original.lines().filter(String::isBlank).count(), saved.lines().filter(String::isBlank).count(), saved);
-        assertEquals(60, config.getConfig().getKeys(false).size());
+        assertEquals(87, config.getConfig().getKeys(false).size());
     }
 
     @Test

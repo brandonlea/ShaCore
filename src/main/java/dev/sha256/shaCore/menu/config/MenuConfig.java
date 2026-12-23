@@ -33,6 +33,7 @@ public class MenuConfig extends Config {
     private String command;
     private List<String> aliases = List.of();
     private String permission;
+    private List<String> requirements = List.of();
     private final Map<Integer, MenuItem> items = new TreeMap<>();
     private final Map<Integer, String> keys = new HashMap<>();
 
@@ -49,6 +50,7 @@ public class MenuConfig extends Config {
         text = getConfig().getString("text", "");
         submitActions = readList(getConfig(), ClickKind.ANY);
         loadCommand();
+        requirements = readLines(getConfig(), "requirements");
 
         items.clear();
         keys.clear();
@@ -80,6 +82,21 @@ public class MenuConfig extends Config {
         }
         aliases = command == null ? List.of() : MenuCommandNames.aliases(command, rawAliases);
         permission = MenuCommandNames.permission(getConfig().getString("permission"));
+    }
+
+    public static List<String> readLines(ConfigurationSection section, String key) {
+        if (section.isList(key)) {
+            return section.getStringList(key).stream()
+                    .map(String::trim)
+                    .filter(line -> !line.isEmpty())
+                    .toList();
+        }
+        return ClickActions.split(section.getString(key));
+    }
+
+    public void setRequirements(List<String> requirements) {
+        getConfig().set("requirements", requirements.isEmpty() ? null : requirements);
+        this.requirements = List.copyOf(requirements);
     }
 
     public static List<String> parseActions(String text) {
@@ -171,6 +188,23 @@ public class MenuConfig extends Config {
         readMenuItem(keys.get(slot), section);
     }
 
+    public void setItemRequirements(int slot, List<String> requirements) {
+        setItemLines(slot, "requirements", requirements);
+    }
+
+    public void setDenyActions(int slot, List<String> actions) {
+        setItemLines(slot, "deny", actions);
+    }
+
+    private void setItemLines(int slot, String key, List<String> lines) {
+        ConfigurationSection section = sectionFor(slot);
+        if (section == null) {
+            return;
+        }
+        section.set(key, lines.isEmpty() ? null : lines);
+        readMenuItem(keys.get(slot), section);
+    }
+
     public ClickActions getClickActions(int slot) {
         MenuItem item = items.get(slot);
         return item == null ? ClickActions.empty() : item.actions();
@@ -200,7 +234,8 @@ public class MenuConfig extends Config {
 
         int slot = s.getInt("slot");
         items.put(slot, new MenuItem(slot, item, ClickActions.of(actions), s.getString("permission"),
-                locked, s.getBoolean("hide-locked", false), (long) (s.getDouble("cooldown", 0) * 1000)));
+                locked, s.getBoolean("hide-locked", false), (long) (s.getDouble("cooldown", 0) * 1000),
+                readLines(s, "requirements"), readLines(s, "deny")));
         keys.put(slot, key);
     }
 
@@ -329,6 +364,10 @@ public class MenuConfig extends Config {
 
     public String getPermission() {
         return permission;
+    }
+
+    public List<String> getRequirements() {
+        return requirements;
     }
 
     public boolean canOpen(Permissible player) {

@@ -5,6 +5,7 @@ import dev.sha256.shaCore.command.BaseCommand;
 import dev.sha256.shaCore.core.command.item.ItemCommand;
 import dev.sha256.shaCore.core.command.menu.MenuCommand;
 import dev.sha256.shaCore.core.command.player.PlayerCommand;
+import dev.sha256.shaCore.core.command.region.RegionCommand;
 
 public class ShaCoreCommand extends BaseCommand {
 
@@ -18,6 +19,7 @@ public class ShaCoreCommand extends BaseCommand {
         sub(new MenuCommand(plugin));
         sub(new PlayerCommand(plugin));
         sub(new ItemCommand(plugin));
+        sub(new RegionCommand(plugin));
         sub(new DebugCommand(plugin));
     }
 }

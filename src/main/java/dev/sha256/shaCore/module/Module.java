@@ -6,9 +6,11 @@ import dev.sha256.shaCore.command.CommandManager;
 import dev.sha256.shaCore.config.ConfigManager;
 import dev.sha256.shaCore.config.IConfig;
 import dev.sha256.shaCore.economy.EconomyService;
+import dev.sha256.shaCore.menu.MenuCondition;
 import dev.sha256.shaCore.module.event.ModuleDisableEvent;
 import dev.sha256.shaCore.module.event.ModuleEnableEvent;
 import dev.sha256.shaCore.player.PlayerDataManager;
+import dev.sha256.shaCore.region.RegionManager;
 import dev.sha256.shaCore.util.Placeholders;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
@@ -22,7 +24,9 @@ import org.bukkit.scheduler.BukkitTask;
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.logging.Logger;
 
@@ -40,6 +44,7 @@ public abstract class Module implements IModule {
     private final ConfigManager configs = new ConfigManager();
     private final List<BaseCommand> commands = new ArrayList<>();
     private final List<String> placeholders = new ArrayList<>();
+    private final Map<String, MenuCondition> requirements = new HashMap<>();
     private final List<BukkitTask> tasks = new ArrayList<>();
     private CommandManager commandManager;
     private PlayerDataManager playerData;
@@ -49,12 +54,21 @@ public abstract class Module implements IModule {
         placeholders.add(key);
     }
 
+    protected void registerRequirement(String name, MenuCondition requirement) {
+        ((ShaCore) plugin).getMenuRegistry().registerCondition(name, requirement);
+        requirements.put(name, requirement);
+    }
+
     protected ConfigurationSection getPlayerData(Player player) {
         return playerData.get(player).section("modules." + getName());
     }
 
     protected EconomyService getEconomy() {
         return ((ShaCore) plugin).getEconomy();
+    }
+
+    protected RegionManager getRegions() {
+        return ((ShaCore) plugin).getRegions();
     }
 
     protected PlayerDataManager getPlayerDataManager() {
@@ -178,6 +192,8 @@ public abstract class Module implements IModule {
         commands.clear();
         placeholders.forEach(Placeholders::unregister);
         placeholders.clear();
+        requirements.forEach(((ShaCore) plugin).getMenuRegistry()::unregisterCondition);
+        requirements.clear();
         configs.clear();
     }
 

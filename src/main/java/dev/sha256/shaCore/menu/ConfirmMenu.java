@@ -57,6 +57,10 @@ public class ConfirmMenu extends Menu {
 
     @Override
     protected void setItems() {
+        ItemStack filler = new ItemBuilder(Material.BLACK_STAINED_GLASS_PANE).name(" ").hideTooltip().build();
+        for (int slot = 0; slot < getInventory().getSize(); slot++) {
+            getInventory().setItem(slot, filler);
+        }
         getInventory().setItem(CONFIRM_SLOT, confirmItem);
         getInventory().setItem(CANCEL_SLOT, cancelItem);
         if (info != null) {

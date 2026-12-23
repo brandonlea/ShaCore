@@ -1,5 +1,5 @@
 # ShaCore settings
-# Changes here need a server restart.
+# player-data and modules need a server restart. The rest change on /sc reload.
 
 player-data:
   # How often everyone online is saved, in minutes. Players are also saved when they leave
@@ -10,3 +10,11 @@ modules:
   # Modules to skip at startup, by the name shown in /sc modules, such as Warps.
   # Their jars and data stay in the modules folder.
   disabled: []
+
+regions:
+  # Show a region's outline to players when they walk into it.
+  show-on-enter: true
+  # How long that outline stays, in seconds.
+  show-seconds: 10
+  # The outline's colour, as a hex colour.
+  color: "#55ff55"

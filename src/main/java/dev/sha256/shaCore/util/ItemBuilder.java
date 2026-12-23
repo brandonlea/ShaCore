@@ -68,6 +68,11 @@ public final class ItemBuilder {
         return this;
     }
 
+    public ItemBuilder hideTooltip() {
+        meta.setHideTooltip(true);
+        return this;
+    }
+
     public ItemBuilder unbreakable() {
         meta.setUnbreakable(true);
         return this;

@@ -1,7 +1,9 @@
 package dev.sha256.shaCore.menu.editor;
 
+import dev.sha256.shaCore.ShaCore;
 import dev.sha256.shaCore.menu.GuiType;
 import dev.sha256.shaCore.menu.Menu;
+import dev.sha256.shaCore.menu.MenuRegistry;
 import dev.sha256.shaCore.menu.config.ClickActions;
 import dev.sha256.shaCore.menu.config.MenuConfig;
 import dev.sha256.shaCore.menu.config.MenuItem;
@@ -17,11 +19,17 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class MenuEditor extends Menu {
+
+    private static final Set<ClickType> EDIT_CLICKS = EnumSet.of(
+            ClickType.SHIFT_RIGHT, ClickType.SHIFT_LEFT, ClickType.DROP, ClickType.CONTROL_DROP);
 
     private final JavaPlugin plugin;
     private final ChatPrompt prompt;
@@ -64,7 +72,7 @@ public class MenuEditor extends Menu {
     public void handleClick(InventoryClickEvent event) {
         int slot = event.getRawSlot();
         ClickType click = event.getClick();
-        if (slot < 0 || slot >= getSize() || (click != ClickType.SHIFT_RIGHT && click != ClickType.SHIFT_LEFT)) {
+        if (slot < 0 || slot >= getSize() || !EDIT_CLICKS.contains(click)) {
             return;
         }
         event.setCancelled(true);
@@ -76,10 +84,11 @@ public class MenuEditor extends Menu {
 
         prompting = true;
         saveContents();
-        if (click == ClickType.SHIFT_RIGHT) {
-            askActions(slot);
-        } else {
-            askPermission(slot);
+        switch (click) {
+            case SHIFT_RIGHT -> askActions(slot);
+            case SHIFT_LEFT -> askPermission(slot);
+            case DROP -> askRequirements(slot);
+            default -> askDeny(slot);
         }
     }
 
@@ -108,6 +117,36 @@ public class MenuEditor extends Menu {
             config.save();
             messages.send(getPlayer(), "menu-permission-set", "slot", slot,
                     "permission", permission.isEmpty() ? "none" : permission);
+        });
+    }
+
+    private void askRequirements(int slot) {
+        MenuItem item = config.getItems().get(slot);
+        MenuRegistry registry = ShaCore.get().getMenuRegistry();
+        String choices = String.join(", ", registry.getRequirementNames());
+        ask(messages.get("menu-item-requirements-prompt", "slot", slot, "choices", choices,
+                "requirements", AnvilEditor.describe(item == null ? List.of() : item.requirements())), answer -> {
+            List<String> requirements = MenuConfig.parseActions(answer);
+            String invalid = registry.findInvalidRequirement(requirements).orElse(null);
+            if (invalid != null) {
+                messages.send(getPlayer(), "menu-requirement-invalid", "input", invalid, "choices", choices);
+                return;
+            }
+            config.setItemRequirements(slot, requirements);
+            config.save();
+            messages.send(getPlayer(), "menu-item-requirements-set", "slot", slot,
+                    "requirements", AnvilEditor.describe(requirements));
+        });
+    }
+
+    private void askDeny(int slot) {
+        MenuItem item = config.getItems().get(slot);
+        ask(messages.get("menu-deny-prompt", "slot", slot,
+                "action", AnvilEditor.describe(item == null ? List.of() : item.denyActions())), answer -> {
+            List<String> actions = MenuConfig.parseActions(answer);
+            config.setDenyActions(slot, actions);
+            config.save();
+            messages.send(getPlayer(), "menu-deny-set", "slot", slot, "action", AnvilEditor.describe(actions));
         });
     }
 

@@ -10,6 +10,8 @@ import dev.sha256.shaCore.menu.config.MenuItem;
 import dev.sha256.shaCore.menu.event.MenuActionEvent;
 import dev.sha256.shaCore.menu.event.MenuOpenEvent;
 import dev.sha256.shaCore.menu.event.MenusLoadEvent;
+import dev.sha256.shaCore.menu.requirement.BuiltInRequirements;
+import dev.sha256.shaCore.menu.requirement.RequirementChecker;
 import dev.sha256.shaCore.message.Messages;
 import dev.sha256.shaCore.util.ColorUtil;
 import dev.sha256.shaCore.util.Cooldowns;
@@ -29,8 +31,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 public class MenuRegistry {
 
@@ -41,6 +45,7 @@ public class MenuRegistry {
     private final Map<String, MenuAction> actions = new HashMap<>();
     private final Map<String, MenuCondition> conditions = new HashMap<>();
     private final EconomyService economy;
+    private final RequirementChecker requirements;
     private final Cooldowns<String> cooldowns = new Cooldowns<>();
     private final CommandManager commandManager;
     private final List<MenuShortcutCommand> commands = new ArrayList<>();
@@ -70,15 +75,8 @@ public class MenuRegistry {
             }
         });
 
-        registerCondition("has-permission", (player, value) -> {
-            if (player.hasPermission(value)) {
-                return true;
-            }
-            messages.send(player, "menu-locked");
-            return false;
-        });
-        registerCondition("has-money", (player, value) -> canAfford(player, value));
-        registerCondition("pay", (player, value) -> canAfford(player, value) && economy.withdraw(player, amount(value)));
+        new BuiltInRequirements(messages, economy, this::amount, plugin.getLogger()).register(this);
+        requirements = new RequirementChecker(conditions::get, MenuRegistry::fireAction, messages, plugin.getLogger());
     }
 
     public void loadAll() {
@@ -198,8 +196,51 @@ public class MenuRegistry {
             messages.send(player, "menu-locked");
             return false;
         }
+        if (config != null && !meetsRequirements(config, player)) {
+            return false;
+        }
         open(name, player);
         return config != null;
+    }
+
+    private boolean meetsRequirements(MenuConfig config, Player player) {
+        return requirements.check(player, config.getName(), config.getRequirements(), false)
+                .map(RequirementChecker.Passed::take)
+                .orElse(false);
+    }
+
+    public RequirementChecker getRequirements() {
+        return requirements;
+    }
+
+    public Optional<String> findInvalidRequirement(List<String> list) {
+        return list.stream().filter(requirement -> !isRequirement(requirement)).findFirst();
+    }
+
+    public boolean isRequirement(String text) {
+        return conditions.containsKey(actionName(text));
+    }
+
+    public Set<String> getRequirementNames() {
+        return new TreeSet<>(conditions.keySet());
+    }
+
+    private static String actionName(String action) {
+        return action.split(":", 2)[0].trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String actionValue(String action) {
+        String[] parts = action.split(":", 2);
+        return parts.length > 1 ? parts[1].trim() : "";
+    }
+
+    private static String fireAction(Player player, String menuName, String name, String value) {
+        MenuActionEvent event = new MenuActionEvent(player, menuName, name, value);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return null;
+        }
+        return event.getValue() == null ? "" : event.getValue();
     }
 
     public void open(String name, Player player) {
@@ -244,23 +285,6 @@ public class MenuRegistry {
         return messages;
     }
 
-    private boolean canAfford(Player player, String value) {
-        double amount = amount(value);
-        if (amount < 0) {
-            return false;
-        }
-        if (!economy.isEnabled()) {
-            messages.send(player, "economy-disabled");
-            return false;
-        }
-        if (economy.has(player, amount)) {
-            return true;
-        }
-        messages.send(player, "not-enough-money", "price", economy.format(amount),
-                "balance", economy.format(economy.getBalance(player)));
-        return false;
-    }
-
     private double amount(String value) {
         try {
             double amount = Double.parseDouble(value);
@@ -269,12 +293,16 @@ public class MenuRegistry {
             }
         } catch (NumberFormatException ignored) {
         }
-        plugin.getLogger().warning("Invalid money amount in menu action: " + value);
+        plugin.getLogger().warning("Invalid number in menu action: " + value);
         return -1;
     }
 
     public void registerCondition(String name, MenuCondition condition) {
         conditions.put(name.toLowerCase(Locale.ROOT), condition);
+    }
+
+    public void unregisterCondition(String name, MenuCondition condition) {
+        conditions.remove(name.toLowerCase(Locale.ROOT), condition);
     }
 
     public void registerAction(String name, MenuAction action) {
@@ -299,17 +327,14 @@ public class MenuRegistry {
     private void execute(List<String> list, int start, Player player, String menuName) {
         for (int i = start; i < list.size(); i++) {
             String action = list.get(i);
-            String[] parts = action.split(":", 2);
-            String name = parts[0].trim().toLowerCase(Locale.ROOT);
-            String value = parts.length > 1 ? parts[1].trim() : "";
+            String name = actionName(action);
+            String value = actionValue(action);
 
             if (!name.equals("confirm")) {
-                MenuActionEvent event = new MenuActionEvent(player, menuName, name, value);
-                Bukkit.getPluginManager().callEvent(event);
-                if (event.isCancelled()) {
+                value = fireAction(player, menuName, name, value);
+                if (value == null) {
                     return;
                 }
-                value = event.getValue() == null ? "" : event.getValue();
             }
 
             if (name.equals("confirm")) {

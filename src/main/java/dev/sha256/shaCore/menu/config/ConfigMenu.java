@@ -3,12 +3,14 @@ package dev.sha256.shaCore.menu.config;
 import dev.sha256.shaCore.menu.Menu;
 import dev.sha256.shaCore.menu.MenuRegistry;
 import dev.sha256.shaCore.menu.event.MenuClickEvent;
+import dev.sha256.shaCore.menu.requirement.RequirementChecker;
 import dev.sha256.shaCore.util.Placeholders;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
 
@@ -43,8 +45,22 @@ public class ConfigMenu extends Menu {
             } else {
                 display = item.lockedItem() != null ? item.lockedItem() : registry.getLockedItem();
             }
-            getInventory().setItem(item.slot(), Placeholders.apply(getPlayer(), display));
+            if (item.lockedItem() != null && registry.getRequirements().isMissingAny(getPlayer(), item.requirements())) {
+                display = item.lockedItem();
+            }
+            getInventory().setItem(item.slot(), withRequirements(Placeholders.apply(getPlayer(), display), item));
         }
+    }
+
+    private ItemStack withRequirements(ItemStack display, MenuItem item) {
+        ItemMeta meta = display.getItemMeta();
+        if (meta == null || !meta.hasLore()) {
+            return display;
+        }
+        meta.setLore(RequirementChecker.expand(meta.getLore(),
+                registry.getRequirements().describe(getPlayer(), item.requirements())));
+        display.setItemMeta(meta);
+        return display;
     }
 
     @Override
@@ -74,10 +90,29 @@ public class ConfigMenu extends Menu {
         }
 
         List<String> actions = item.actions().forClick(ClickKind.of(event.getClick()));
-        if (actions.isEmpty() || !registry.checkCooldown(player, menuConfig, item)) {
+        if (actions.isEmpty()) {
+            return;
+        }
+
+        RequirementChecker.Passed passed = registry.getRequirements()
+                .check(player, menuConfig.getName(), item.requirements(), !item.denyActions().isEmpty())
+                .orElse(null);
+        if (passed == null) {
+            deny(item);
+            return;
+        }
+        if (!registry.checkCooldown(player, menuConfig, item)) {
+            return;
+        }
+        if (!passed.take()) {
+            deny(item);
             return;
         }
         registry.runActions(Placeholders.apply(player, actions), player, menuConfig.getName());
+    }
+
+    private void deny(MenuItem item) {
+        registry.runActions(Placeholders.apply(getPlayer(), item.denyActions()), getPlayer(), menuConfig.getName());
     }
 
     @Override

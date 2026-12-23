@@ -15,6 +15,7 @@ public class MenuCommand extends BaseCommand {
         sub(new MenuOpenCommand(plugin));
         sub(new MenuTitleCommand(plugin));
         sub(new MenuSetCommandCommand(plugin));
+        sub(new MenuRequireCommand(plugin));
         sub(new MenuDeleteCommand(plugin));
         sub(new MenuListCommand(plugin));
     }

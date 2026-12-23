@@ -56,18 +56,24 @@ menu-command-removed: "&e{menu} &ano longer has a command."
 menu-command-invalid: "&cCommands can only use a-z, 0-9, - and _ (up to 32 characters)."
 menu-command-used: "&c/{command} already opens &e{menu}&c."
 menu-command-taken: "&e/{command} &cis used by another plugin, so players need &e/{fallback}&c."
+menu-requirements: "&7To open &e{menu}&7, players need: &f{requirements}"
+menu-requirement-invalid: "&e{input} &cisn't a requirement. Use one of: &e{choices}&c."
 
 # ------------------------------------------------------------
 # Menu editor
 # Shown while building menus in game.
 # ------------------------------------------------------------
-menu-editor-help: "&7Place items to build the menu. &eShift-right-click &7an item to set its actions, &eshift-left-click &7to set a permission. Close to save."
+menu-editor-help: "&7Place items to build the menu. &eShift-right-click &7an item to set its actions, &eshift-left-click &7to set a permission, &eQ &7to set requirements, or &eCtrl+Q &7to set what happens without them. Close to save."
 anvil-editor-help: "&7Put items in the left and right slots, and click the result slot with an item to set the button. Type in the box to set the starting text. &eShift-right-click &7a slot to set the submit actions. Close to save."
 menu-action-prompt: "&7Type the actions for slot &e{slot}&7, separated by &e; &7(now: &e{action}&7). Start one with &e[left]&7, &e[right]&7, &e[shift-left] &7or &e[shift-right] &7for a single click type. Type &enone &7to remove them or &ecancel &7to go back."
 menu-action-invalid: "&cUnknown click type &e{input}&c. Use left, right, shift-left or shift-right."
 menu-action-set: "&aSlot &e{slot} &anow runs &e{action}&a."
 menu-permission-prompt: "&7Type the permission needed for slot &e{slot} &7(now: &e{permission}&7). Type &enone &7to remove it or &ecancel &7to go back."
 menu-permission-set: "&aSlot &e{slot} &anow needs &e{permission}&a."
+menu-item-requirements-prompt: "&7Type what players need for slot &e{slot}&7, separated by &e; &7(now: &e{requirements}&7). Use &e{choices}&7. Type &enone &7to remove them or &ecancel &7to go back."
+menu-item-requirements-set: "&aSlot &e{slot} &anow needs &e{requirements}&a."
+menu-deny-prompt: "&7Type the actions for slot &e{slot} &7when a requirement fails, separated by &e; &7(now: &e{action}&7). Type &enone &7for the normal message or &ecancel &7to go back."
+menu-deny-set: "&aSlot &e{slot} &anow runs &e{action} &awhen a requirement fails."
 anvil-action-prompt: "&7Type the actions to run when the player submits, separated by &e; &7and using &e{input} &7for their text (now: &e{action}&7). Type &enone &7to remove them or &ecancel &7to stop."
 anvil-action-set: "&a{menu} now runs &e{action} &aon submit."
 
@@ -78,6 +84,12 @@ anvil-action-set: "&a{menu} now runs &e{action} &aon submit."
 menu-locked: "&cYou don't have permission to use that."
 menu-locked-item: "&cLocked"
 menu-confirm-title: "&8Are you sure?"
+requirement-needed: "&cYou need &e{requirement}&c."
+requirement-met: "&a✔ {requirement}"
+requirement-missing: "&c✖ {requirement}"
+requirement-permission: "Permission {permission}"
+requirement-level: "Level {level}"
+requirement-item: "{amount} {item}"
 
 # ------------------------------------------------------------
 # Economy
@@ -108,3 +120,23 @@ item-name-prompt: "&7Type the new name. Use &e& &7colour codes, or type &ecancel
 item-lore-prompt: "&7Type the lore line to add. Use &e& &7colour codes, or type &ecancel &7to go back."
 item-editor-title: "&8Item editor"
 item-enchant-title: "&8Enchantments"
+
+# ------------------------------------------------------------
+# Regions
+# /sc region and the region wand.
+# ------------------------------------------------------------
+region-wand-name: "&aRegion wand"
+region-wand-lore: "&7Left click: corner 1, right click: corner 2"
+region-wand-given: "&7Left click a block for corner &e1&7, right click for corner &e2&7."
+region-corner: "&aCorner &e{corner} &aset at &e{x}, {y}, {z}&a."
+region-selected: "&7Selected &e{size}&7. Save it with &e/sc region create <name>&7."
+region-no-selection: "&cSelect two corners first with &e/sc region wand&c."
+region-invalid-name: "&cUse up to 32 letters, numbers, - and _ for the name."
+region-exists: "&cThere's already a region called &e{region}&c."
+region-created: "&aCreated region &e{region} &7({size})&a."
+region-deleted: "&aDeleted region &e{region}&a."
+region-shown: "&aShowing &e{region} &afor &e{seconds} &aseconds."
+region-hidden: "&7Outlines hidden."
+region-not-inside: "&cYou're not in a region. Add a name to show one from anywhere in its world."
+region-list: "&7Regions (&e{count}&7): &f{regions}"
+region-actions: "&7When players {trigger} &e{region}&7: &f{actions}"
