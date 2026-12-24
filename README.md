@@ -676,6 +676,24 @@ items:
       - "&7Online: &f%online%/%max_players%"
 ```
 
+In a menu item's actions, you can also show the item that was clicked:
+
+| Placeholder | Shows |
+|---|---|
+| `%item_name%` | The item's name, or its type (such as `Diamond Sword`) if it has no custom name |
+| `%item_amount%` | How many are in the stack |
+| `%item_price%` | What the item's `pay:` costs, such as `$100`. Several are added together |
+
+```yaml
+    actions:
+      - "confirm:&8Buy %item_name%&8?"
+      - "pay:100"
+      - "give-item:DIAMOND_SWORD"
+      - "message:&aYou bought %item_name% &afor %item_price%!"
+```
+
+They work in the item's actions and `deny`, but not in names, lore, regions or anvil menus. The name keeps its own colours, so add a colour code after it.
+
 If [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) is installed, every PlaceholderAPI placeholder works too, such as `%vault_eco_balance%`.
 
 Add your own from a plugin with `Placeholders.register("rank", player -> getRank(player))`, or from a module with `registerPlaceholder(...)`. Module placeholders are removed when the module stops. You can also use `Placeholders.apply(player, text)` anywhere else.

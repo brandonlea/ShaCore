@@ -280,6 +280,10 @@ public class MenuRegistry {
         return new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(messages.raw("menu-locked-item")).build();
     }
 
+    public EconomyService getEconomy() {
+        return economy;
+    }
+
     public Messages getMessages() {
         return messages;
     }

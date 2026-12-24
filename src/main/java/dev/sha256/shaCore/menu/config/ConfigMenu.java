@@ -98,21 +98,28 @@ public class ConfigMenu extends Menu {
                 .check(player, menuConfig.getName(), item.requirements(), !item.denyActions().isEmpty())
                 .orElse(null);
         if (passed == null) {
-            deny(item);
+            deny(item, actions);
             return;
         }
         if (!registry.checkCooldown(player, menuConfig, item)) {
             return;
         }
         if (!passed.take()) {
-            deny(item);
+            deny(item, actions);
             return;
         }
-        registry.runActions(Placeholders.apply(player, actions), player, menuConfig.getName());
+        run(item, actions, actions);
     }
 
-    private void deny(MenuItem item) {
-        registry.runActions(Placeholders.apply(getPlayer(), item.denyActions()), getPlayer(), menuConfig.getName());
+    private void deny(MenuItem item, List<String> actions) {
+        run(item, actions, item.denyActions());
+    }
+
+    private void run(MenuItem item, List<String> clicked, List<String> toRun) {
+        double price = ItemPlaceholders.price(item.requirements(), clicked, text -> Placeholders.apply(getPlayer(), text));
+        ItemPlaceholders placeholders = new ItemPlaceholders(ItemPlaceholders.nameOf(item.item()),
+                item.item().getAmount(), registry.getEconomy().format(price));
+        registry.runActions(Placeholders.apply(getPlayer(), placeholders.apply(toRun)), getPlayer(), menuConfig.getName());
     }
 
     @Override
