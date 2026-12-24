@@ -15,6 +15,7 @@ public class RegionCommand extends BaseCommand {
         description("Create regions and see their outlines");
         sub(new RegionWandCommand(plugin));
         sub(new RegionCreateCommand(plugin));
+        sub(new RegionRedefineCommand(plugin));
         sub(new RegionEditCommand(plugin));
         sub(new RegionActionsCommand(plugin, RegionTrigger.ENTER));
         sub(new RegionActionsCommand(plugin, RegionTrigger.LEAVE));

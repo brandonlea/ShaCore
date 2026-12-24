@@ -6,8 +6,6 @@ import dev.sha256.shaCore.command.CommandContext;
 import dev.sha256.shaCore.command.argument.Args;
 import dev.sha256.shaCore.region.Region;
 import dev.sha256.shaCore.region.RegionManager;
-import org.bukkit.Bukkit;
-import org.bukkit.World;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -43,16 +41,13 @@ public class RegionCreateCommand extends BaseCommand {
             return;
         }
 
-        Region region = regions.getSelections().get(context.player(), name).orElse(null);
-        World world = region == null ? null : Bukkit.getWorld(region.world());
-        if (world == null) {
+        boolean full = context.getOrDefault("height", "selected").equals("full");
+        Region region = regions.getSelections().get(context.player(), name, full).orElse(null);
+        if (region == null) {
             context.message("region-no-selection");
             return;
         }
 
-        if (context.getOrDefault("height", "selected").equals("full")) {
-            region = region.withHeight(world.getMinHeight(), world.getMaxHeight() - 1);
-        }
         regions.save(region);
         regions.getSelections().clear(context.player());
         regions.show(context.player(), region, SHOW_SECONDS);

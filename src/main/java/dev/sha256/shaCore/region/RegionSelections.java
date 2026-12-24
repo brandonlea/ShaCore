@@ -1,8 +1,10 @@
 package dev.sha256.shaCore.region;
 
 import dev.sha256.shaCore.util.ItemBuilder;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -58,6 +60,15 @@ public class RegionSelections {
             return Optional.empty();
         }
         return Optional.of(Region.between(name, corners.first, corners.second));
+    }
+
+    public Optional<Region> get(Player player, String name, boolean full) {
+        Region region = get(player, name).orElse(null);
+        World world = region == null ? null : Bukkit.getWorld(region.world());
+        if (world == null) {
+            return Optional.empty();
+        }
+        return Optional.of(full ? region.withHeight(world.getMinHeight(), world.getMaxHeight() - 1) : region);
     }
 
     public void clear(Player player) {

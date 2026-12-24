@@ -26,6 +26,7 @@ public class RegionEditorMenu extends Menu {
     private static final int ENTER = 19;
     private static final int LEAVE = 20;
     private static final int COOLDOWN = 21;
+    private static final int REDEFINE = 22;
     private static final int COLOR = 23;
     private static final int OUTLINE = 24;
     private static final int SHOW = 25;
@@ -71,6 +72,12 @@ public class RegionEditorMenu extends Menu {
                 "&7run again for the same player",
                 "", "&aLeft-click &7to change", "&cRight-click &7to remove"));
 
+        String selection = regions.getSelections().get(getPlayer(), name).map(Region::size).orElse(null);
+        getInventory().setItem(REDEFINE, button(Material.BLAZE_ROD, "&eRedefine area",
+                selection == null ? "&cSelect two corners with &f/sc region wand" : "&7Your selection: &f" + selection,
+                "&7Its actions and settings are kept",
+                "", "&aLeft-click &7to use your selection", "&aRight-click &7to also cover every height"));
+
         String hex = regions.getColor(name);
         RegionColor color = RegionColor.of(hex);
         getInventory().setItem(COLOR, button(color == null ? Material.GRAY_DYE : color.icon(), "&eOutline colour",
@@ -114,6 +121,7 @@ public class RegionEditorMenu extends Menu {
                     ask(messages.get("region-cooldown-prompt"), this::setCooldown);
                 }
             }
+            case REDEFINE -> redefine(right);
             case COLOR -> {
                 regions.setColor(name, right ? null : RegionColor.after(regions.getColor(name)).hex());
                 update();
@@ -147,6 +155,17 @@ public class RegionEditorMenu extends Menu {
         ask(messages.get("region-actions-prompt", "trigger", trigger.key(),
                 "actions", now.isEmpty() ? "none" : String.join("; ", now)),
                 answer -> regions.setActions(name, trigger, MenuConfig.parseActions(answer)));
+    }
+
+    private void redefine(boolean full) {
+        Region region = regions.redefine(getPlayer(), name, full).orElse(null);
+        if (region == null) {
+            messages.send(getPlayer(), "region-no-selection");
+        } else {
+            regions.show(getPlayer(), region, SHOW_SECONDS);
+            messages.send(getPlayer(), "region-redefined", "region", name, "size", region.size());
+        }
+        later(() -> getPlayer().closeInventory());
     }
 
     private void setCooldown(String answer) {

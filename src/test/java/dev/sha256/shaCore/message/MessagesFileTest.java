@@ -23,7 +23,7 @@ class MessagesFileTest {
     @Test
     void messagesFileHasEveryMessageAsText() throws Exception {
         YamlConfiguration messages = load("messages.yml");
-        assertEquals(95, messages.getKeys(false).size());
+        assertEquals(96, messages.getKeys(false).size());
         for (String key : messages.getKeys(false)) {
             assertTrue(messages.isString(key), key + " should be text");
         }

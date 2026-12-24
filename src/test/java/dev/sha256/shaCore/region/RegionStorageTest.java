@@ -43,6 +43,23 @@ class RegionStorageTest {
     }
 
     @Test
+    void settingsAreKeptWhenARegionIsResized() {
+        RegionStorage storage = load();
+        storage.put(new Region("market", "world", 0, 0, 0, 1, 1, 1));
+        storage.setSetting("market", "cooldown", 30L);
+        storage.setSetting("market", "color", "#ffaa00");
+        storage.setSetting("market", "show-on-enter", false);
+        Region moved = new Region("market", "world_nether", 5, 5, 5, 9, 9, 9);
+        storage.put(moved);
+
+        RegionStorage loaded = load();
+        assertEquals(moved, loaded.get("market"));
+        assertEquals(30, ((Number) loaded.setting("market", "cooldown")).longValue());
+        assertEquals("#ffaa00", loaded.setting("market", "color"));
+        assertEquals(false, loaded.setting("market", "show-on-enter"));
+    }
+
+    @Test
     void actionsCanBeRemoved() {
         RegionStorage storage = load();
         storage.put(new Region("market", "world", 0, 0, 0, 1, 1, 1));

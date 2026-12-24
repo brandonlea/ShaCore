@@ -81,6 +81,17 @@ public class RegionManager {
         refresh();
     }
 
+    public Optional<Region> redefine(Player player, String name, boolean full) {
+        Region old = storage.get(name);
+        Region region = old == null ? null : selections.get(player, old.name(), full).orElse(null);
+        if (region == null) {
+            return Optional.empty();
+        }
+        save(region);
+        selections.clear(player);
+        return Optional.of(region);
+    }
+
     public boolean delete(String name) {
         Region region = storage.remove(name);
         if (region == null) {
@@ -155,7 +166,7 @@ public class RegionManager {
         Map<String, Region> before = inside.getOrDefault(player.getUniqueId(), Map.of());
         Map<String, Region> now = new LinkedHashMap<>();
         at(location).forEach(region -> now.put(region.name(), region));
-        if (before.keySet().equals(now.keySet())) {
+        if (before.equals(now)) {
             return;
         }
         inside.put(player.getUniqueId(), now);
